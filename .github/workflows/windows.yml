@@ -1,0 +1,28 @@
+name: Windows
+on:
+  push:
+    paths: ["windows/**", "src/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exe:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Pasa el dibujo de Java a C#
+        run: python windows/pasa.py src/dev/nonit0/orilla windows/gen
+      - run: dotnet publish windows/OrillaPlus.csproj -c Release -o salida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrillaPlus-windows
+          path: salida/OrillaPlus.exe
+          if-no-files-found: error
+      - name: Prueba en un Windows de verdad
+        run: ./windows/prueba.ps1

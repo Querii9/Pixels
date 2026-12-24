@@ -3,3 +3,6 @@ build/
 *.pass
 *.apk
 *.idsig
+windows/gen/
+windows/bin/
+windows/obj/

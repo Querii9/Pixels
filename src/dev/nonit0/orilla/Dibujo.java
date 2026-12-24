@@ -24,6 +24,7 @@ public final class Dibujo {
             default:
                 nube(c, 1, 0, Escena.NUBE2, Escena.NUBE3);
                 c.filas(6, 7, false, "..66.", ".66..", "6666.", "..66.", ".66..", ".6...");
+                break;
         }
         return c;
     }
@@ -205,8 +206,8 @@ public final class Dibujo {
         Cuadro c = new Cuadro(MW, MH);
         float cx = 12.5f, cy = 12.5f;
         for (int i = 0; i < 80; i++) {
-            double z = i * Math.PI / 40;
-            c.pon((int) Math.round(cx + Math.cos(z) * 12), (int) Math.round(cy + Math.sin(z) * 12), 3);
+            double q = i * Math.PI / 40;
+            c.pon((int) Math.round(cx + Math.cos(q) * 12), (int) Math.round(cy + Math.sin(q) * 12), 3);
         }
         for (int i = 0; i < 4; i++) c.pon(Math.round(cx + (i - 1) % 2 * 9.6f), Math.round(cy + (i - 2) % 2 * 9.6f), 4);
         double z = Math.toRadians(hacia);
@@ -224,8 +225,8 @@ public final class Dibujo {
         float cx = 21, cy = 23;
         f = Math.max(0, Math.min(1, f));
         for (int i = 0; i <= 90; i++) {
-            double z = Math.PI + i * Math.PI / 90;
-            for (int r = 18; r <= 20; r++) c.pon((int) Math.round(cx + Math.cos(z) * r), (int) Math.round(cy + Math.sin(z) * r), i / 90f <= f ? 5 : 2);
+            double q = Math.PI + i * Math.PI / 90;
+            for (int r = 18; r <= 20; r++) c.pon((int) Math.round(cx + Math.cos(q) * r), (int) Math.round(cy + Math.sin(q) * r), i / 90f <= f ? 5 : 2);
         }
         double z = Math.PI + f * Math.PI;
         c.linea(cx, cy, cx + (float) Math.cos(z) * 14, cy + (float) Math.sin(z) * 14, 4).disco(cx, cy, 2.3f, 4);

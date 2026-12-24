@@ -265,8 +265,8 @@ public final class Escena {
         int[] px = new int[w * h];
         for (int i = 0; i < px.length; i++) {
             float v = t[i];
-            int c = i / w >= suelo || v < .3f ? 0 : i / w > horizonte ? (v > 1.9f ? 13 : 14) : v > 3.1f ? 15 : v > 1.3f ? 14 : 13;
-            px[i] = 0xff000000 | tono(c);
+            int gris = i / w >= suelo || v < .3f ? 0 : i / w > horizonte ? (v > 1.9f ? 13 : 14) : v > 3.1f ? 15 : v > 1.3f ? 14 : 13;
+            px[i] = 0xff000000 | tono(gris);
         }
         int hueco = 0xff000000 | tono(n % 4 < 2 ? 16 : 17);
         int a = altoNumero(), an = Math.round(a * .44f) + 3;
@@ -335,7 +335,7 @@ public final class Escena {
             }
         }
         if (e.cielo == TORMENTA && n == 2) {   // relámpago
-            for (int y = 0; y <= horizonte; y++) for (int x = 0; x < w; x++) t[y * w + x] += .7f;
+            for (int i = 0; i < (horizonte + 1) * w; i++) t[i] += .7f;
             int x = Math.round(w * .2f);
             for (int y = horizonte / 4; y < horizonte - 8; y++) {
                 x += azar(y / 3, 77) > .45f ? 1 : -1;
@@ -666,11 +666,11 @@ public final class Escena {
                 boolean calzada = r < CEBRA0, raya = false;
                 for (float[] c : CALLES) {
                     double g = Math.toRadians(c[0]);
-                    float a = (float) (mx * Math.cos(g) + mz * Math.sin(g)), b = (float) (mz * Math.cos(g) - mx * Math.sin(g));
-                    if (a < 0 || Math.abs(b) > c[1]) continue;
+                    float al = (float) (mx * Math.cos(g) + mz * Math.sin(g)), tr = (float) (mz * Math.cos(g) - mx * Math.sin(g));     // a lo largo y a través
+                    if (al < 0 || Math.abs(tr) > c[1]) continue;
                     calzada = true;
-                    if (a > CEBRA0 && a < CEBRA1) raya |= franja(b, .075f);
-                    else if (a > CEBRA1 + .05f && Math.abs(b) < .012f) raya |= franja(a, .12f);
+                    if (al > CEBRA0 && al < CEBRA1) raya |= franja(tr, .075f);
+                    else if (al > CEBRA1 + .05f && Math.abs(tr) < .012f) raya |= franja(al, .12f);
                 }
                 // La diagonal
                 float a = mx * .80f + mz * .60f, b = mz * .80f - mx * .60f;
@@ -964,10 +964,10 @@ public final class Escena {
             fijo[y * w + x] = 0;
             if (lado > ORILLA) {     // el paseo
                 de = SUELO;
-                float s = noche ? 1.5f : cerrado ? 2.6f : 3;
-                if (lado < ORILLA + .035f / p + .02f) s = noche ? 2.8f : 4.4f;
-                else if (on && noche && azar(x, y) > .5f) s += .8f;
-                pon(x, y, s);
+                float v = noche ? 1.5f : cerrado ? 2.6f : 3;
+                if (lado < ORILLA + .035f / p + .02f) v = noche ? 2.8f : 4.4f;
+                else if (on && noche && azar(x, y) > .5f) v += .8f;
+                pon(x, y, v);
                 continue;
             }
             int onda = Math.round((float) Math.sin(y * 1.7f + n * 1.57f) * (.6f + p * .9f)), xx = Math.max(0, Math.min(w - 1, x + onda));
@@ -1235,13 +1235,13 @@ public final class Escena {
     }
     int anchoNumeros() {
         int a = altoNumero(), an = Math.round(a * .44f), hueco = Math.round(a * .24f), g = Math.max(3, Math.round(a * .14f));
-        String s = Integer.toString(e.grados);
+        String s = "" + e.grados;
         return s.length() * (an + hueco) + Math.round(a * .32f) + g / 2;
     }
 
     void numeros() {
         int a = altoNumero(), an = Math.round(a * .44f), hueco = Math.round(a * .24f), g = Math.max(3, Math.round(a * .14f));
-        String s = Integer.toString(e.grados);
+        String s = "" + e.grados;
         for (int capa = 0; capa < 2; capa++) {
             int d = capa == 0 ? 1 : 0;
             float v = capa == 0 ? 0 : 5;
@@ -1325,6 +1325,7 @@ public final class Escena {
                 default:
                     if (noche) si = x * x + y * y <= 46 && !crater(x, y, 3.5f, -2.5f, 6);
                     else si = x * x + y * y <= 40;
+                    break;
             }
             if (si) pon(cx + x, cy + y, v);
         }

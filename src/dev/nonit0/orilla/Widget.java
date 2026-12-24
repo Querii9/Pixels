@@ -94,6 +94,7 @@ public class Widget extends AppWidgetProvider {
             boolean barras = h.conBarras && f.estado.temps != null;
             v.setViewVisibility(R.id.horas, barras ? View.VISIBLE : View.INVISIBLE);
             v.setViewVisibility(R.id.play, barras ? View.VISIBLE : View.GONE);
+            v.setContentDescription(R.id.play, Idioma.t("Pasar el día entero", "Play the whole day"));
             v.setOnClickPendingIntent(R.id.play, toque(c, s, Toque.PASE));
             float col = an * d / h.esc.w, fila = al * d / h.esc.h;
             int zona = Math.round(47 * fila), franja = Math.round(h.esc.franja * fila);

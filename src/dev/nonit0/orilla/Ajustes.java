@@ -150,6 +150,16 @@ public class Ajustes extends Activity {
             l.addView(trabaB, medida(8));
         }
 
+        if (widgetId == 0) {
+            l.addView(Pixel.texto(this, Idioma.t("Idioma", "Language"), 24, Pixel.CLARO), medida(32));
+            l.addView(Pixel.boton(this, App.nombre(), false, v -> {
+                App.otroIdioma(this);
+                Context c = getApplicationContext();
+                new Thread(() -> Widget.pintaTodos(c)).start();
+                recreate();
+            }), medida(14));
+        }
+
         l.addView(Pixel.texto(this, Idioma.t("Versiones nuevas", "New versions"), 24, Pixel.CLARO), medida(32));
         versionT = Pixel.texto(this, "", 18, Pixel.SUAVE);
         versionT.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);

@@ -6,7 +6,7 @@ Versión de [Orilla](https://github.com/Nonit0/orilla), de Nonit0, con música, 
 - **Casa:** al tocarla enciende o apaga las luces. A las seis horas vuelven a ir solas.
 - **Lago:** al tocarlo salta un pez.
 - **Temas:** Navidad y Japón (el Fuji, el canal de Dotonbori, donde pasa el barco al tocarlo, y el cruce de Shibuya desde un ventanal, donde pasan los coches), solos según la fecha y el sitio o a mano, y cuenta atrás para el viaje. Los dibujos están en `Tema.java` y `Escena.java`.
-- **Catalán:** los textos están en `Catalan.java`.
+- **Catalán:** sale por defecto; se cambia en «Sitios y ajustes», «Idioma». Los textos están en `Catalan.java`.
 
 ![El widget con música](musica.png)
 
@@ -45,7 +45,7 @@ En el widget, el cielo abre la app, cada barra enseña su hora y el triángulo r
 
 Puedes guardar hasta ocho sitios. En la app se pasa de uno a otro deslizando el paisaje; pasado el último sale un «+» para añadir otro. Cada widget puede enseñar uno distinto. Al tocar el nombre de la ciudad se ven todos juntos.
 
-La app y el widget salen en el idioma del móvil: castellano, catalán o, con cualquier otro, inglés. Con el móvil en gallego, euskera o asturiano salen en castellano.
+La app original sale en el idioma del móvil: castellano, catalán o, con cualquier otro, inglés. Con el móvil en gallego, euskera o asturiano salen en castellano.
 
 ## Actualizar
 

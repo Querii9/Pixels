@@ -73,6 +73,7 @@ public class Inicio extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        idioma = Idioma.elegido;
         if (b != null) { dia = b.getInt("dia", -1); minuto = b.getInt("minuto", -1); enMas = b.getBoolean("mas"); }
         if (b == null) delWidget(getIntent());
         sitios = Sitio.todos(this);
@@ -130,8 +131,11 @@ public class Inicio extends Activity {
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("dia", dia); b.putInt("minuto", minuto); b.putBoolean("mas", enMas); }
     @Override protected void onActivityResult(int q, int r, Intent i) { if (r == RESULT_OK) { enMas = false; dia = minuto = -1; sc.scrollTo(0, 0); } }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); delWidget(i); para(); enMas = false; dia = minuto = -1; sc.scrollTo(0, 0); }
+    /** Con el que se han escrito los títulos: si se cambia en los ajustes, la pantalla se hace de nuevo. */
+    private String idioma;
     @Override protected void onResume() {
         super.onResume();
+        if (!idioma.equals(Idioma.elegido)) { recreate(); return; }
         visible = true;
         sitios = Sitio.todos(this);
         if (!cabeMas()) enMas = false;

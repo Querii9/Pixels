@@ -8,6 +8,8 @@ final class Catalan {
     static final Map<String, String> T = new HashMap<>();
     private static void p(String es, String ca) { T.put(es, ca); }
     static {
+        p("Idioma", "Idioma");
+        p("el del móvil", "el del mòbil");
         p("Música", "Música");
         p("Sonando", "Sonant");
         p("En pausa", "En pausa");

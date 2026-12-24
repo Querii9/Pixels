@@ -27,8 +27,7 @@ static class Programa
         var vigia = new System.Windows.Forms.Timer { Interval = 1000 };
         vigia.Tick += async (_, _) =>
         {
-            // Si el Explorador se reinicia, se lleva las ventanas que cuelgan del escritorio
-            if (ventana.IsDisposed || !ventana.IsHandleCreated) Abre();
+            if (ventana.IsDisposed) Abre();
             if (await musica.Mira()) ventana.Rehace();
         };
         vigia.Start();

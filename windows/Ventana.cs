@@ -35,7 +35,7 @@ sealed class Ventana : Form
         Size = new Size(a.Ancho, a.Alto);
         Location = Sitio();
         TopMost = a.Encima;
-        latido.Tick += (_, _) => { if (pez == 0 && pase < 0) { n = (n + 1) % Escena.FOTOGRAMAS; Invalidate(); } Refresca(); };
+        latido.Tick += (_, _) => { if (pez == 0 && pase < 0) { n = (n + 1) % Escena.FOTOGRAMAS; Invalidate(); } Refresca(); Coloca(); };
         rapido.Tick += (_, _) => Avanza();
         lista = true;
         latido.Start();
@@ -197,7 +197,7 @@ sealed class Ventana : Form
         a.Guarda();
     }
     protected override void OnResizeEnd(EventArgs e) { base.OnResizeEnd(e); Recuerda(); }
-    internal void Encima(bool si) { a.Encima = si; a.Guarda(); TopMost = si; if (!si) SetWindowPos(Handle, 1, 0, 0, 0, 0, 0x13 /* sin mover, medir ni activar */); }
+    internal void Encima(bool si) { a.Encima = si; a.Guarda(); colocando = true; TopMost = si; colocando = false; Coloca(); }
 
     protected override CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle |= 0x80; return c; } }     // fuera de Alt+Tab
     protected override bool ShowWithoutActivation => true;
@@ -206,16 +206,36 @@ sealed class Ventana : Form
         base.OnHandleCreated(e);
         int redondo = 2;
         DwmSetWindowAttribute(Handle, 33 /* esquinas */, ref redondo, 4);
-        // Colgada del escritorio, no desaparece con Windows + D
-        IntPtr escritorio = FindWindow("Progman", null);
-        if (escritorio != IntPtr.Zero) SetWindowLongPtr(Handle, -8 /* dueño */, escritorio);
+    }
+    protected override void OnShown(EventArgs e) { base.OnShown(e); Coloca(); }
+
+    IntPtr escritorio;
+    bool colocando;
+    /// <summary>
+    /// Justo encima del escritorio y debajo de todo lo demás. Se mira en cada latido, porque Windows + D
+    /// sube el escritorio y la taparía.
+    /// </summary>
+    void Coloca()
+    {
+        if (a.Encima || !IsHandleCreated) return;
+        if (!IsWindow(escritorio) || FindWindowEx(escritorio, 0, "SHELLDLL_DefView", null) == 0)
+        {
+            escritorio = 0;
+            EnumWindows((h, _) => { if (FindWindowEx(h, 0, "SHELLDLL_DefView", null) == 0) return true; escritorio = h; return false; }, 0);
+            if (escritorio == 0) return;     // el Explorador se está reiniciando
+        }
+        IntPtr arriba = GetWindow(escritorio, 3 /* la de encima */);
+        if (arriba == Handle) return;
+        colocando = true;
+        SetWindowPos(Handle, arriba, 0, 0, 0, 0, 0x13 /* sin mover, medir ni activar */);
+        colocando = false;
     }
     protected override void WndProc(ref Message m)
     {
-        if (m.Msg == 0x46 /* WM_WINDOWPOSCHANGING */ && lista && !a.Encima)
+        if (m.Msg == 0x46 /* WM_WINDOWPOSCHANGING */ && lista && !a.Encima && !colocando)
         {
             var p = Marshal.PtrToStructure<POS>(m.LParam);
-            p.detras = 1; p.flags &= ~4u;     // siempre al fondo
+            p.flags |= 4;     // que no suba al tocarla
             Marshal.StructureToPtr(p, m.LParam, false);
         }
         base.WndProc(ref m);
@@ -238,7 +258,10 @@ sealed class Ventana : Form
     [DllImport("user32.dll")] static extern bool ReleaseCapture();
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr detras, int x, int y, int cx, int cy, uint f);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string clase, string titulo);
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+    delegate bool Mirador(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Mirador m, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cual);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr padre, IntPtr tras, string clase, string titulo);
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int n);
 }

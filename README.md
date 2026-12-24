@@ -16,6 +16,11 @@ Versión de [Orilla](https://github.com/Nonit0/orilla), de Nonit0, con música, 
 
 ![Dotonbori con distinta luz](osaka.png)
 
+## Dos APK
+
+- **`orilla.apk`**, el normal: se instala desde el móvil. Lleva los botones de la música, pero no sabe qué canción suena.
+- **`orilla-musica.apk`**, el completo: título, artista y portada. Necesita el acceso a las notificaciones, y Play Protect bloquea las apps bajadas del navegador que lo piden, así que se instala desde el ordenador con `adb install orilla-musica.apk`.
+
 ## El APK sin instalar nada
 
 GitHub lo compila en cada subida: pestaña Actions, último «APK», descargar `orilla-apk`. Para que cada versión se instale encima de la anterior, la clave tiene que ser siempre la misma: guarda `clave.jks` (en base64) y el contenido de `clave.pass` como secretos `CLAVE_JKS` y `CLAVE_PASS`. Sin ellos la clave cambia cada vez y hay que desinstalar antes.

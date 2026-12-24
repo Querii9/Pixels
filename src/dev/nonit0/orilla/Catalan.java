@@ -8,6 +8,12 @@ final class Catalan {
     static final Map<String, String> T = new HashMap<>();
     private static void p(String es, String ca) { T.put(es, ca); }
     static {
+        p("Música", "Música");
+        p("Sonando", "Sonant");
+        p("En pausa", "En pausa");
+        p("Quitar los botones", "Treu els botons");
+        p("Poner los botones", "Posa els botons");
+        p("El widget puede llevar los botones de la música. Para ver también la canción y la portada hace falta el otro APK, «orilla-musica».", "El widget pot portar els botons de la música. Per veure també la cançó i la portada cal l'altre APK, «orilla-musica».");
         p("Fiestas y viajes", "Festes i viatges");
         p("En automático, Navidad sale en diciembre y el modo Japón en los sitios que estén allí.", "En automàtic, el Nadal surt al desembre i el mode Japó als llocs que hi siguin.");
         p("automático", "automàtic");

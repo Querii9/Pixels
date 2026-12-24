@@ -218,6 +218,13 @@ public class Ajustes extends Activity {
     private void pintaMusica() {
         if (musicaT == null) return;
         boolean si = Musica.permiso(this);
+        if (!Musica.completa(this)) {
+            boolean b = Musica.botones(this);
+            musicaT.setText(Idioma.t("El widget puede llevar los botones de la música. Para ver también la canción y la portada hace falta el otro APK, «orilla-musica».", "The widget can carry the music buttons. To see the song and its cover too you need the other APK, “orilla-musica”."));
+            musicaB.setText(b ? Idioma.t("Quitar los botones", "Remove the buttons") : Idioma.t("Poner los botones", "Add the buttons"));
+            trabaB.setVisibility(View.GONE);
+            return;
+        }
         if (!si && explica) { explica = false; return; }     // se vuelve de la ficha: que siga a la vista cómo se hace
         musicaT.setText(si ? Idioma.t("La música ya sale en el widget cuando suena algo.", "Music now shows on the widget when something is playing.")
             : Idioma.t("Orilla puede enseñar lo que suena y llevar los botones. Para eso Android pide darle acceso a las notificaciones; Orilla no las lee, solo mira el reproductor.", "Orilla can show what is playing and give you the buttons. For that Android asks you to give it notification access; Orilla does not read them, it only looks at the player."));
@@ -225,6 +232,14 @@ public class Ajustes extends Activity {
         trabaB.setVisibility(!si && android.os.Build.VERSION.SDK_INT >= 33 ? View.VISIBLE : View.GONE);
     }
     private void abreAcceso() {
+        if (!Musica.completa(this)) {
+            Musica.prefs(this).edit().putBoolean("botones", !Musica.botones(this)).commit();
+            Musica.olvida();
+            pintaMusica();
+            Context c = getApplicationContext();
+            new Thread(() -> Widget.pintaTodos(c)).start();
+            return;
+        }
         try { startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
         catch (android.content.ActivityNotFoundException e) { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); }
     }

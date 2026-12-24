@@ -3,7 +3,10 @@ package dev.nonit0.orilla;
 import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
@@ -13,6 +16,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
+import android.view.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -30,6 +34,17 @@ public class Musica extends NotificationListenerService {
     private static long leidaEn = -1;
 
     private static ComponentName yo(Context c) { return new ComponentName(c, Musica.class); }
+
+    /**
+     * Hay dos APK: el completo lleva este servicio y el normal no, porque Play Protect bloquea las apps bajadas del navegador
+     * que lo piden. Sin él no se sabe qué canción es, pero los botones funcionan igual que los de unos auriculares.
+     */
+    static boolean completa(Context c) {
+        try { c.getPackageManager().getServiceInfo(yo(c), 0); return true; }
+        catch (PackageManager.NameNotFoundException e) { return false; }
+    }
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("musica", Context.MODE_PRIVATE); }
+    static boolean botones(Context c) { return prefs(c).getBoolean("botones", false); }
 
     static boolean permiso(Context c) {
         String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
@@ -71,6 +86,13 @@ public class Musica extends NotificationListenerService {
         if (leidaEn >= 0 && t - leidaEn < 1500) return leida;
         MediaController m = mando(c);
         leida = null; leidaEn = t;
+        if (m == null && !permiso(c) && botones(c)) {
+            Escena.Cancion r = new Escena.Cancion();
+            r.suena = c.getSystemService(AudioManager.class).isMusicActive();
+            r.titulo = Idioma.t("Música", "Music");
+            r.artista = r.suena ? Idioma.t("Sonando", "Playing") : Idioma.t("En pausa", "Paused");
+            return leida = r;
+        }
         if (m == null) return null;
         MediaMetadata d = m.getMetadata();
         Escena.Cancion r = new Escena.Cancion();
@@ -106,6 +128,13 @@ public class Musica extends NotificationListenerService {
 
     static void manda(Context c, int que) {
         MediaController m = mando(c);
+        if (m == null && !permiso(c)) {
+            int tecla = que == Toque.ANTERIOR ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : que == Toque.SIGUIENTE ? KeyEvent.KEYCODE_MEDIA_NEXT : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+            AudioManager a = c.getSystemService(AudioManager.class);
+            a.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, tecla));
+            a.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, tecla));
+            olvida();
+        }
         if (m == null) return;
         MediaController.TransportControls t = m.getTransportControls();
         if (que == Toque.ANTERIOR) t.skipToPrevious();

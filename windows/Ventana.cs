@@ -165,7 +165,7 @@ sealed class Ventana : Form
     protected override void OnMouseLeave(EventArgs e) { agarre = null; if (mirada >= 0) { mirada = -1; Invalidate(); } }
     protected override void OnMouseUp(MouseEventArgs e)
     {
-        if (e.Button == MouseButtons.Right) { Programa.Menu(this).Show(this, e.Location); return; }
+        if (e.Button == MouseButtons.Right) { Programa.Menu().Show(this, e.Location); return; }
         if (e.Button != MouseButtons.Left || agarre == null) return;
         agarre = null;
         if (a.Actual == null) { Programa.NuevaCiudad(); return; }

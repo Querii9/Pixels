@@ -20,11 +20,9 @@ static class Programa
         a = Ajustes.Lee();
         Idioma.elegido = a.Idioma;
         bandeja = new NotifyIcon { Icon = Icono, Text = "Orilla+", Visible = true };
-        bandeja.MouseUp += (_, e) =>
-        {
-            if (e.Button == MouseButtons.Right) { bandeja.ContextMenuStrip = Menu(ventana); }
-        };
-        bandeja.ContextMenuStrip = Menu(null);
+        // Se hace de nuevo al pulsar, antes de que se abra, para que salga al día
+        bandeja.MouseDown += (_, e) => { if (e.Button == MouseButtons.Right) bandeja.ContextMenuStrip = Menu(); };
+        bandeja.ContextMenuStrip = Menu();
         Abre();
         var vigia = new System.Windows.Forms.Timer { Interval = 1000 };
         vigia.Tick += async (_, _) =>
@@ -56,7 +54,7 @@ static class Programa
         ventana.Actualiza();
     }
 
-    internal static ContextMenuStrip Menu(Ventana v)
+    internal static ContextMenuStrip Menu()
     {
         var m = new ContextMenuStrip();
         void Cambia(Action q) { q(); a.Guarda(); ventana.Rehace(); }

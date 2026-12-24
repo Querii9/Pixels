@@ -185,6 +185,22 @@ final class Tiempo {
         return p.contains("elegida") && hace >= 0 && hace < MINUTO ? p.getInt("elegida", 0) * 60 : -1;
     }
 
+    // ---------- temas ----------
+    /** Forma de elegir el tema: solo, ninguno, Navidad o Japón. */
+    static final int TEMA_SOLO = 0, TEMA_NO = 1, TEMA_NAVIDAD = 2, TEMA_JAPON = 3;
+    static SharedPreferences prefsTema(Context c) { return c.getSharedPreferences("temas", Context.MODE_PRIVATE); }
+    private static void ponTema(Context c, Escena.Estado e, Datos o, long ahora) {
+        int modo = prefsTema(c).getInt("modo", TEMA_SOLO), aqui = Tema.japon(o.lat, o.lon);
+        java.time.LocalDate hoy = java.time.Instant.ofEpochMilli(ahora).atZone(o.zona.toZoneId()).toLocalDate();
+        e.tema = modo == TEMA_NO ? Tema.NINGUNO : modo == TEMA_NAVIDAD ? Tema.NAVIDAD : modo == TEMA_JAPON ? (aqui == Tema.NINGUNO ? Tema.JAPON : aqui)
+            : Tema.solo(o.lat, o.lon, hoy.getMonthValue(), hoy.getDayOfMonth());
+        long viaje = prefsTema(c).getLong("viaje", -1), faltan = viaje - hoy.toEpochDay();
+        e.faltan = viaje >= 0 && faltan >= 0 && faltan <= 99 && aqui == Tema.NINGUNO && modo != TEMA_NO ? (int) faltan : -1;
+    }
+    static String cuenta(int faltan) {
+        return faltan == 0 ? Idioma.t("¡Hoy, a Japón!", "Off to Japan today!") : Idioma.t("Japón: ", "Japan: ") + faltan + (faltan == 1 ? Idioma.t(" día", " day") : Idioma.t(" días", " days"));
+    }
+
     /** Paisaje de un día y un minuto; minuto -1 es el presente. */
     static Foto foto(Context c, int sitio, Datos o, int dia, int minuto, long ahora) {
         Foto f = new Foto();
@@ -220,6 +236,7 @@ final class Tiempo {
         e.grados = (int) Math.round(grados);
         e.cielo = Escena.cieloDe(codigo);
         e.fase = Astro.fase(momento);
+        ponTema(c, e, o, ahora);
         long s = o.sale(dia), q = o.pone(dia);
         momentoDelDia(e, momento, s, q, dia > 0 ? o.pone(dia - 1) : q - 24 * HORA, dia + 1 < o.cuantos() ? o.sale(dia + 1) : s + 24 * HORA);
         f.texto = nombre(codigo, e.momento == Escena.NOCHE);
@@ -261,6 +278,8 @@ final class Tiempo {
         Calendar c = Calendar.getInstance(z);
         c.setTimeInMillis(ms);
         String n = new String[]{Idioma.t("domingo", "Sunday"), Idioma.t("lunes", "Monday"), Idioma.t("martes", "Tuesday"), Idioma.t("miércoles", "Wednesday"), Idioma.t("jueves", "Thursday"), Idioma.t("viernes", "Friday"), Idioma.t("sábado", "Saturday")}[c.get(Calendar.DAY_OF_WEEK) - 1];
+        // «dil, dim, dim, dij»: en catalán las tres primeras letras se confunden
+        if (!largo && Idioma.ca()) n = new String[]{"dg.", "dl.", "dt.", "dc.", "dj.", "dv.", "ds."}[c.get(Calendar.DAY_OF_WEEK) - 1];
         return (largo ? n : n.substring(0, 3)) + " " + c.get(Calendar.DAY_OF_MONTH);
     }
 

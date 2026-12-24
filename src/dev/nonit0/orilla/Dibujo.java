@@ -54,6 +54,23 @@ public final class Dibujo {
             ".SSSSSSSSSSS.".replace('S', (char) ('0' + sombra)));
     }
 
+    // ---------- música ----------
+    public static Cuadro nota(boolean doble) {
+        return doble ? new Cuadro(7, 7).filas(0, 0, false, "..55555", "..55555", "..5...5", "..5...5", ".55..55", "555.555", ".5...5.")
+            : new Cuadro(5, 7).filas(0, 0, false, "..5..", "..55.", "..5.5", "..5..", ".55..", "555..", ".5...");
+    }
+    /** Quien toca en la barca, 11x10: mueve la cabeza y la mano. */
+    public static Cuadro guitarrista(int n) {
+        Cuadro c = new Cuadro(11, 10);
+        c.filas(n % 4 < 2 ? 2 : 1, 0, false, ".00.", "0000", "0554", ".55.");
+        c.filas(0, 4, false, ".;;;....99", ";;;;;.99..", ";;88899...", ";888898...", ".8888.....", "..00000...");
+        return c.pon(4, n % 2 == 0 ? 6 : 8, 5).pon(8, n % 4 < 2 ? 5 : 4, 5);
+    }
+    /** Pasar a la canción de al lado, 9x9. */
+    public static Cuadro salta(int v, boolean atras) {
+        return new Cuadro(9, 9).filas(0, 0, atras, vv(v, "1.....11.", "11....11.", "111...11.", "1111..11.", "1111..11.", "111...11.", "11....11.", "1.....11."));
+    }
+
     // ---------- botones y señales ----------
     public static Cuadro play(int v) { return new Cuadro(7, 9).filas(0, 0, false, vv(v, "1......", "111....", "11111..", "1111111", "1111111", "11111..", "111....", "1......")); }
     public static Cuadro pausa(int v) { return new Cuadro(7, 9).rect(0, 0, 2, 8, v).rect(5, 0, 2, 8, v); }

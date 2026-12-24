@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
  * «Instalar apps desconocidas», no hace falta confirmar. Android solo acepta un APK firmado con la misma clave.
  */
 public class Version extends BroadcastReceiver {
-    static final String REPO = "https://github.com/Nonit0/orilla/releases";
+    static final String REPO = "https://github.com/Querii9/pixels/releases";
     private static final Pattern ETIQUETA = Pattern.compile("/tag/v(\\d+(?:\\.\\d+)*)$");
     private static final int TOPE = 30 << 20;
 

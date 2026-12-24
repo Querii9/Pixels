@@ -513,7 +513,7 @@ public class Inicio extends Activity {
             l.setMinimumHeight(dp(52));
             boolean elegido = i == d;
             l.setBackground(new Pixel.Marco(elegido ? Pixel.Marco.BOTON : Pixel.Marco.TABLA));
-            l.addView(Pixel.texto(this, nombreDia(i, hoy, false), 20, i < hoy ? Pixel.SUAVE : Pixel.CLARO), new LinearLayout.LayoutParams(0, -2, Idioma.es() ? 1.1f : 1.5f));
+            l.addView(Pixel.texto(this, nombreDia(i, hoy, false), 20, i < hoy ? Pixel.SUAVE : Pixel.CLARO), new LinearLayout.LayoutParams(0, -2, !Idioma.codigo().equals("en") ? 1.1f : 1.5f));
             l.addView(new Pixel.Dibu(this, w -> Dibujo.tiempo(cod, false)));
             TextView ll = Pixel.texto(this, p >= 5 ? Math.round(p) + " %" : "", 17, Pixel.FRIO);
             ll.setGravity(Gravity.CENTER);
@@ -522,7 +522,7 @@ public class Inicio extends Activity {
             ta.setGravity(Gravity.END); tb.setGravity(Gravity.END);
             l.addView(ta, new LinearLayout.LayoutParams(0, -2, .6f));
             float x = (float) ((a - base) / rango), y = (float) ((b - base) / rango);
-            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, Idioma.es() ? 1.5f : 1.1f);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, !Idioma.codigo().equals("en") ? 1.5f : 1.1f);
             tp.leftMargin = tp.rightMargin = dp(8);
             l.addView(new Pixel.Dibu(this, w -> Dibujo.tramo(w == 0 ? 20 : w, x, y, -1)), tp);
             l.addView(tb, new LinearLayout.LayoutParams(0, -2, .6f));

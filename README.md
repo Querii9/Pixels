@@ -1,4 +1,26 @@
-# Orilla
+# Orilla+
+
+Versión de [Orilla](https://github.com/Nonit0/orilla), de Nonit0, con música, un paisaje que se toca y catalán. Se instala al lado de la original, sin sustituirla.
+
+- **Música:** cuando suena algo sale una franja con la portada, el título y los botones, y alguien toca la guitarra en la barca. Sirve cualquier reproductor. Se activa en «Sitios y ajustes», «La música». Android lo llama «acceso a las notificaciones», pero la app no lee ninguna: solo mira el reproductor (`Musica.java`).
+- **Casa:** al tocarla enciende o apaga las luces. A las seis horas vuelven a ir solas.
+- **Lago:** al tocarlo salta un pez.
+- **Temas:** Navidad y Japón (el Fuji, el canal de Dotonbori, donde pasa el barco al tocarlo, y el cruce de Shibuya desde un ventanal, donde pasan los coches), solos según la fecha y el sitio o a mano, y cuenta atrás para el viaje. Los dibujos están en `Tema.java` y `Escena.java`.
+- **Catalán:** los textos están en `Catalan.java`.
+
+![El widget con música](musica.png)
+
+![Navidad y Japón](temas.png)
+
+![Shibuya con distinta luz](tokio.png)
+
+![Dotonbori con distinta luz](osaka.png)
+
+## El APK sin instalar nada
+
+GitHub lo compila en cada subida: pestaña Actions, último «APK», descargar `orilla-apk`. Para que cada versión se instale encima de la anterior, la clave tiene que ser siempre la misma: guarda `clave.jks` (en base64) y el contenido de `clave.pass` como secretos `CLAVE_JKS` y `CLAVE_PASS`. Sin ellos la clave cambia cada vez y hay que desinstalar antes.
+
+---
 
 ![Doce vistas del widget: amanecer, día, atardecer, noche, lluvia, niebla, nieve y tormenta](vista.png)
 
@@ -8,17 +30,17 @@ Widget de Android con el tiempo en pixel art: un lago que cambia según la hora,
 
 ## Instalar
 
-Descarga `orilla.apk` desde [Releases](https://github.com/Nonit0/orilla/releases/latest). Hace falta Android 8 o posterior.
+Descarga `orilla.apk` desde [Releases](https://github.com/Querii9/pixels/releases/latest). Hace falta Android 8 o posterior.
 
 - La primera vez, Android pide permiso para instalar apps desde el navegador.
 - Play Protect puede ofrecer analizarla, porque no está en Google Play. Acepta el análisis y sigue.
 - La app no lleva anuncios ni cuentas. La ubicación aproximada es opcional y solo se pide al pulsar «Usar mi ubicación».
 
-En el widget, el paisaje abre la app, cada barra enseña su hora y el triángulo recorre el día entero. Sin elegir ciudad sale Madrid.
+En el widget, el cielo abre la app, cada barra enseña su hora y el triángulo recorre el día entero. Sin elegir ciudad sale Madrid.
 
 Puedes guardar hasta ocho sitios. En la app se pasa de uno a otro deslizando el paisaje; pasado el último sale un «+» para añadir otro. Cada widget puede enseñar uno distinto. Al tocar el nombre de la ciudad se ven todos juntos.
 
-La app y el widget salen en el idioma del móvil: castellano o, con cualquier otro, inglés. Con el móvil en catalán, gallego, euskera o asturiano salen en castellano.
+La app y el widget salen en el idioma del móvil: castellano, catalán o, con cualquier otro, inglés. Con el móvil en gallego, euskera o asturiano salen en castellano.
 
 ## Actualizar
 

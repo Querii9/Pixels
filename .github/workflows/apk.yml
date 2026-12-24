@@ -1,0 +1,30 @@
+name: APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: SDK de Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.1.0" "platforms;android-35" > /dev/null || true
+      - name: Clave
+        env:
+          CLAVE_JKS: ${{ secrets.CLAVE_JKS }}
+          CLAVE_PASS: ${{ secrets.CLAVE_PASS }}
+        run: |
+          if [ -n "$CLAVE_JKS" ] && [ -n "$CLAVE_PASS" ]; then
+            echo "$CLAVE_JKS" | base64 -d > clave.jks
+            printf '%s' "$CLAVE_PASS" > clave.pass
+          else
+            echo "::warning::Sin CLAVE_JKS y CLAVE_PASS la clave es nueva: habrá que desinstalar la versión anterior."
+          fi
+      - run: bash construir.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orilla-apk
+          path: build/orilla.apk
+          if-no-files-found: error

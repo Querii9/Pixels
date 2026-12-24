@@ -73,26 +73,55 @@ public class Widget extends AppWidgetProvider {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         float d = c.getResources().getDisplayMetrics().density;
         int[] todos = puestos(c);
+        f.estado.cancion = Musica.ahora(c);
+        f.estado.luces = Toque.luces(c);
+        PendingIntent abre = f.estado.cancion == null ? null : Musica.abre(c);
         for (int id : todos) {
             if (Sitio.deWidget(c, id, todos) != s) continue;
             Bundle o = m.getAppWidgetOptions(id);
             int an = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0), al = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
             if (an <= 0 || al <= 0) { an = 320; al = 330; }
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-            Pintor.Hoja h = Pintor.pinta(c, f, Math.round(an * d), Math.round(al * d), fotogramas, fotogramas == 1);
+            Pintor.Hoja h = Pintor.pinta(c, f, Math.round(an * d), Math.round(al * d), fotogramas, fotogramas == 1 && f.estado.pez == 0);
             for (int i = 0; i < FOTOS.length; i++) v.setImageViewBitmap(FOTOS[i], h.fotos[i % h.fotos.length]);
             v.setContentDescription(android.R.id.background, f.lugar + ", "
                 + (f.estado.hayDatos ? f.estado.grados + Idioma.t(" grados, ", " degrees, ") : "") + f.texto);
-            // El paisaje abre la app; las barras y el botón se quedan en el widget
-            v.setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(c, 1000 + s,
+            // El cielo abre la app; lo demás se queda en el widget
+            PendingIntent app = PendingIntent.getActivity(c, 1000 + s,
                 new Intent(c, Inicio.class).putExtra("sitio", s).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            v.setOnClickPendingIntent(android.R.id.background, app);
             boolean barras = h.conBarras && f.estado.temps != null;
             v.setViewVisibility(R.id.horas, barras ? View.VISIBLE : View.INVISIBLE);
             v.setViewVisibility(R.id.play, barras ? View.VISIBLE : View.GONE);
             v.setOnClickPendingIntent(R.id.play, toque(c, s, Toque.PASE));
-            int zona = Math.round(al * d * h.zonaBarras);
-            v.setViewPadding(R.id.mando, 0, 0, 0, zona);
+            float col = an * d / h.esc.w, fila = al * d / h.esc.h;
+            int zona = Math.round(47 * fila), franja = Math.round(h.esc.franja * fila);
+            v.setViewPadding(R.id.mando, 0, 0, 0, zona + franja);
+            v.setViewPadding(R.id.horas, 0, 0, 0, franja);
+            int casa = Math.round(h.esc.w * .655f);
+            zona(v, R.id.zlago, h.esc, col, fila, 0, h.esc.horizonte + 1, h.esc.w, h.esc.suelo);
+            v.setOnClickPendingIntent(R.id.lago, toque(c, s, Toque.LAGO));
+            zona(v, R.id.zcasa, h.esc, col, fila, casa - 6, h.esc.horizonte - 26, casa + 36, h.esc.horizonte + 6);
+            v.setOnClickPendingIntent(R.id.casa, toque(c, s, Toque.CASA));
+            v.setContentDescription(R.id.casa, f.estado.encendida() ? Idioma.t("Apagar las luces de la casa", "Turn off the house lights") : Idioma.t("Encender las luces de la casa", "Turn on the house lights"));
+            v.setContentDescription(R.id.lago, f.estado.tema == Tema.TOKIO ? Idioma.t("La calle", "The street") : f.estado.tema == Tema.OSAKA ? Idioma.t("El canal", "The canal") : Idioma.t("El lago", "The lake"));
+            v.setViewVisibility(R.id.musica, franja > 0 ? View.VISIBLE : View.GONE);
+            if (franja > 0) {
+                Escena.Cancion k = f.estado.cancion;
+                int cima = h.esc.cimaFranja();
+                zona(v, R.id.zcancion, h.esc, col, fila, 0, cima, h.esc.centroMando(0) - 11, h.esc.h);
+                v.setContentDescription(R.id.cancion, k.titulo + (k.artista.isEmpty() ? "" : ", " + k.artista));
+                v.setOnClickPendingIntent(R.id.cancion, abre != null ? abre : app);
+                int[] zonas = {R.id.zanterior, R.id.zpausa, R.id.zsiguiente}, botones = {R.id.anterior, R.id.pausa, R.id.siguiente};
+                String[] dice = {Idioma.t("Canción anterior", "Previous song"), k.suena ? Idioma.t("Pausa", "Pause") : Idioma.t("Reproducir", "Play"), Idioma.t("Canción siguiente", "Next song")};
+                for (int i = 0; i < 3; i++) {
+                    int x = h.esc.centroMando(i);
+                    zona(v, zonas[i], h.esc, col, fila, x - 11, cima, i == 2 ? h.esc.w : x + 12, h.esc.h);
+                    v.setOnClickPendingIntent(botones[i], toque(c, s, Toque.ANTERIOR + i));
+                    v.setContentDescription(botones[i], dice[i]);
+                }
+            }
             for (int i = 0; i < 24; i++) {
                 int barra = c.getResources().getIdentifier("h" + i, "id", c.getPackageName());
                 v.setViewPadding(barra, 0, zona, 0, 0);
@@ -100,6 +129,11 @@ public class Widget extends AppWidgetProvider {
             }
             m.updateAppWidget(id, v);
         }
+    }
+
+    /** Coloca una zona que se toca sobre un trozo del dibujo, de (x0, y0) a (x1, y1). Con relleno, que vale desde Android 8. */
+    private static void zona(RemoteViews v, int id, Escena e, float col, float fila, int x0, int y0, int x1, int y1) {
+        v.setViewPadding(id, Math.round(x0 * col), Math.round(y0 * fila), Math.round((e.w - x1) * col), Math.round((e.h - y1) * fila));
     }
 
     static PendingIntent toque(Context c, int s, int hora) {

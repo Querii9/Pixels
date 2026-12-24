@@ -100,7 +100,7 @@ final class Paisaje extends View {
     void cierra() { taller.shutdownNow(); }
     void pon(Tiempo.Foto f, int techoPx) {
         foto = f; techo = (techoPx + Pixel.s - 1) / Pixel.s;
-        setContentDescription((f.estado.hayDatos ? f.reloj + ", " + f.estado.grados + " grados, " : "") + f.texto);
+        setContentDescription((f.estado.hayDatos ? f.reloj + ", " + f.estado.grados + Idioma.t(" grados, ", " degrees, ") : "") + f.texto);
         encarga();
     }
     @Override protected void onSizeChanged(int a, int b, int c, int d) { encarga(); pintaLados(); }
@@ -139,7 +139,7 @@ final class Paisaje extends View {
         c.drawColor(0xff000000 | e.pal[0]);
         destino.set(0, 0, e.w * s, e.h * s);
         c.drawBitmap(b, null, destino, sinFiltro);
-        Pintor.textos(getContext(), c, e, f, s, e.h * s);
+        Pintor.textos(getContext(), c, e, f, s);
         c.restoreToCount(i);
     }
 

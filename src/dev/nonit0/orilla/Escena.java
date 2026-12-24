@@ -11,7 +11,7 @@ public final class Escena {
     public static final int FOTOGRAMAS = 4;
 
     /** De qué está hecho cada píxel: cada materia tiene sus propios 6 tonos. */
-    static final int CIELO = 0, ROCA = 1, BOSQUE = 2, AGUA = 3, CASA = 4, SUELO = 5;
+    static final int CIELO = 0, ROCA = 1, BOSQUE = 2, AGUA = 3, CASA = 4, SUELO = 5, LACA = 6, JADE = 7;
     static final int[][] MATERIAS = {
         null,
         {0x1f1a33, 0x3b3557, 0x5f5a80, 0x8d8aa6, 0xbdbccb, 0xfbf6e6},
@@ -19,10 +19,13 @@ public final class Escena {
         {0x0c1a3c, 0x143c6b, 0x1f6a96, 0x3f9fb8, 0x8ed3d0, 0xfff6dc},
         {0x2a1420, 0x7a2c2c, 0xb5502f, 0xdd8f4a, 0xf5d49a, 0xfff3d6},
         null,
+        {0x2a0c14, 0x641a22, 0xa82a2a, 0xd8402f, 0xf0784a, 0xffe0b0},
+        {0x0c2022, 0x17403c, 0x2a6a5c, 0x4f9a84, 0x9ad0b4, 0xf0ffe0},
     };
     /** Tonos fijos que se suman a los 6 de la paleta: los usan los dibujos, los textos y las barras. */
-    static final int SOL = 6, LLUEVE = 7, GATO = 8, GATO2 = 9, HOJA = 10, ROJO = 11, ROJO2 = 12, PANEL = 13, NUBE = 14, NUBE2 = 15, NUBE3 = 16;
+    static final int SOL = 6, LLUEVE = 7, GATO = 8, GATO2 = 9, HOJA = 10, ROJO = 11, ROJO2 = 12, PANEL = 13, NUBE = 14, NUBE2 = 15, NUBE3 = 16, ROSA = 17, CIAN = 18, MADERA = 19, MADERA2 = 20;
     private static final int[] ACENTOS = {0xffcf5c, 0x74c7ee, 0xf5a742, 0xd9702a, 0x86c46c, 0xe0574a, 0x9c2f3a};
+    private static final int[] DE_TEMA = {0xff6fae, 0x62e6f0, 0xa8683c, 0x6b3d28};
     private static final int[] BLANCOS = {0xe4e8f2, 0xa9b4cf, 0x78839f};
     /** Paletas de 6 tonos, de oscuro a claro. Los oscuros se van al violeta o al azul. */
     static final int[][] CIELOS = {
@@ -42,7 +45,8 @@ public final class Escena {
     static synchronized int[][] rampas(int p) {
         if (HECHAS[p] == null) {
             int[][] r = new int[MATERIAS.length][];
-            int[] b = java.util.Arrays.copyOf(CIELOS[p], 17);
+            int[] b = java.util.Arrays.copyOf(CIELOS[p], 21);
+            for (int i = 0; i < 4; i++) b[ROSA + i] = DE_TEMA[i];
             for (int i = 0; i < 3; i++) b[NUBE + i] = BLANCOS[i];
             for (int i = 0; i < ACENTOS.length; i++) b[6 + i] = ACENTOS[i];
             for (int d = 0; d < 24; d += 8) b[PANEL] |= Math.round(mezcla(b[0] >> d & 255, b[1] >> d & 255, .45f)) << d;
@@ -68,6 +72,16 @@ public final class Escena {
 
     static final int[] BAYER = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
 
+    /** Lado de la portada, en píxeles del dibujo, y alto de la franja de la música. */
+    public static final int PORTADA = 20, FRANJA = 28;
+    /** Lo que suena en el móvil. */
+    public static final class Cancion {
+        public String titulo = "", artista = "";
+        public boolean suena;
+        /** PORTADA x PORTADA píxeles, o null. */
+        public int[] portada;
+    }
+
     /** Datos de lo que hay que pintar. */
     public static final class Estado {
         public int cielo, momento;
@@ -85,9 +99,28 @@ public final class Escena {
         public int ahora = -1;
         public float[] temps;
         public boolean[] moja;
+        /** Solo en el widget: null si no hay música. */
+        public Cancion cancion;
+        /** Luces de la casa: 0 según la hora, 1 encendidas, 2 apagadas a mano. */
+        public int luces;
+        /** Paso del salto del pez, de 1 a PASOS_PEZ; 0 si no hay. Y por dónde salta, de 0 a 1. */
+        public int pez;
+        public float pezX;
+        /** Uno de los de Tema. */
+        public int tema;
+        /** Días que faltan para el viaje, o -1. */
+        public int faltan = -1;
+        boolean suena() { return cancion != null && cancion.suena; }
+        public boolean encendida() {
+            if (tema == Tema.TOKIO || tema == Tema.OSAKA) return luces != 2;     // los neones no se apagan ni de día
+            return luces == 1 || luces == 0 && (suena() || momento == NOCHE || momento == OCASO || cielo >= CUBIERTO);
+        }
     }
 
-    public final int w, h, horizonte, suelo, margen, techo;
+    public static final int PASOS_PEZ = 9;
+
+    /** franja: filas de abajo que ocupa la música, o 0. */
+    public final int w, h, horizonte, suelo, margen, techo, franja;
     public final boolean conBarras;
     public final int[] pal;
     final Estado e;
@@ -107,9 +140,10 @@ public final class Escena {
     public Escena(int w, int h, Estado e, int techo) {
         this.techo = techo;
         this.w = w; this.h = h; this.e = e;
-        conBarras = h >= 125;
+        franja = e.cancion != null && h >= 95 ? FRANJA : 0;
+        conBarras = h - franja >= 125;
         margen = Math.max(8, Math.round(w * .07f));
-        suelo = conBarras ? h - 50 : h - 7;
+        suelo = h - franja - (conBarras ? 50 : 7);
         horizonte = Math.round(suelo * (conBarras ? .67f : .74f));
         noche = e.momento == NOCHE;
         cerrado = e.cielo >= CUBIERTO;
@@ -182,23 +216,21 @@ public final class Escena {
         Arrays.fill(m, (byte) CIELO);
         Arrays.fill(fijo, (byte) 0);
         if (e.esqueleto) return esqueleto(n);
+        if (e.pez > 0) n = e.pez / 2 % FOTOGRAMAS;     // el salto va en fotogramas sueltos: el agua sigue moviéndose
         de = CIELO; cielo(n);
         if (!cerrado) astro();
         nubes();
-        de = ROCA; montanas();
-        de = BOSQUE; orillaLejana();
-        de = CASA; casa(n);
-        de = BOSQUE; abetos();
-        de = AGUA; agua(n);
-        if (!cerrado) estela(n);
-        de = CASA; barca();
-        de = SUELO; primerPlano();
+        if (e.faltan >= 0) avion(n);
+        if (e.tema == Tema.TOKIO) cruce(n);
+        else if (e.tema == Tema.OSAKA) canal(n);
+        else lago(n);
         de = CIELO;
         if (e.cielo == NIEBLA) bruma();
         if (e.cielo == LLUVIA || e.cielo == TORMENTA) lluvia(n);
         if (e.cielo == NIEVE) nieve(n);
         if (e.hayDatos) numeros();
         if (conBarras && e.temps != null) barras();
+        if (franja > 0) musica();
         // Con menos trama, los planos quedan limpios y el punteado solo suaviza los bordes
         float trama = .5f;
         int[] px = new int[w * h];
@@ -208,6 +240,21 @@ public final class Escena {
             px[y * w + x] = 0xff000000 | (fijo[y * w + x] > 0 ? pal[fijo[y * w + x]] : rampas[m[y * w + x]][Math.max(0, Math.min(5, i))]);
         }
         return px;
+    }
+
+    private void lago(int n) {
+        de = ROCA; montanas();
+        de = BOSQUE; orillaLejana();
+        if (e.tema == Tema.NAVIDAD) arbol(n);
+        de = CASA; if (Tema.japones(e.tema)) casaJaponesa(); else casa(n);
+        de = BOSQUE; abetos();
+        de = AGUA; agua(n);
+        if (!cerrado) estela(n);
+        if (Tema.japones(e.tema)) torii(n);
+        de = CASA; barca();
+        if (e.suena()) guitarra(n);
+        if (e.pez > 0) pez();
+        de = SUELO; primerPlano();
     }
 
     /** El mismo lago sin luz ni datos, con huecos donde irán el nombre, los grados y las barras. */
@@ -372,10 +419,17 @@ public final class Escena {
         return Math.max(0, v);
     }
 
+    /** El Fuji: laderas que se abren hacia abajo y la cumbre plana. */
+    float cono(float x) {
+        float d = Math.abs(x - .34f) / .40f;
+        return Math.min(.93f + (ruido(x * 90, 4) - .5f) * .04f, (float) Math.pow(Math.max(0, 1.03f - d), 1.75));
+    }
+
     void montanas() {
         float alto = horizonte * .56f;
         float aire = cerrado ? 2.2f : 3.0f;
-        boolean nevada = e.cielo == NIEVE || e.momento == DIA || e.momento == MANANA;
+        boolean nevada = e.cielo == NIEVE || e.momento == DIA || e.momento == MANANA || e.tema != 0;
+        boolean fuji = e.tema == Tema.JAPON;
         for (int x = 0; x < w; x++) {
             float fx = x / (float) w;
             // sierra del fondo
@@ -385,7 +439,7 @@ public final class Escena {
                 float b = (horizonte - y) / Math.max(1, s2);
                 pon(x, y, mezcla(aire, 2.3f, b) * k);
             }
-            float a = cresta(fx) * alto;
+            float a = fuji ? cono(fx) * alto * 1.1f : cresta(fx) * alto;
             if (a < 1) continue;
             int cima = horizonte - Math.round(a);
             for (int y = cima; y <= horizonte; y++) {
@@ -394,8 +448,9 @@ public final class Escena {
                 float grano = fbm(x / 3.2f + y / 5f, y / 4f - x / 9f);
                 boolean solana = (x < arista) == (solX < .34f * w || cerrado || e.momento == ALBA);
                 float v = solana ? 2.55f : 1.55f;
-                v += (grano - .5f) * 1.5f;
-                if (nevada && b > .42f && grano + (b - .42f) * 1.1f > .62f) v = solana ? 4.7f : 3.3f;
+                v += (grano - .5f) * (fuji ? .8f : 1.5f);
+                if (fuji) { if (b > .62f + (ruido(x / 2.6f, 5) - .5f) * .34f) v = solana ? 4.9f : 3.5f; }
+                else if (nevada && b > .42f && grano + (b - .42f) * 1.1f > .62f) v = solana ? 4.7f : 3.3f;
                 v = mezcla(aire, v, b * 2.6f);
                 pon(x, y, v * k);
             }
@@ -411,7 +466,7 @@ public final class Escena {
             if (y > alto - 3) an = 0;
             for (int x = -Math.max(0, an); x <= Math.max(0, an); x++) {
                 float vv = v + (x < 0 && azar(cx + x, y) > .62f ? .9f * k : 0);
-                if (e.cielo == NIEVE && (y % paso) == 0 && azar(cx + x, y) > .3f) vv = 4.4f * k;
+                if ((e.cielo == NIEVE || e.tema == Tema.NAVIDAD && azar(cx, 9) > .35f) && (y % paso) == 0 && azar(cx + x, y) > .3f) vv = 4.4f * k;
                 pon(cx + x, base - alto + y, vv);
             }
         }
@@ -449,19 +504,517 @@ public final class Escena {
             int hx = x + 23 + Math.round((float) Math.sin((i + n) * 1.57f) * 1.2f + i * .5f);
             if ((i + n) % 4 != 0) pon(hx, y - 22 - i * 2, noche ? 2.2f : 4.4f);
         }
-        if (e.cielo == NIEVE) rect(x + 6, y - 17, 22, 2, 5);
-        // ventanas: encendidas de noche, al anochecer y con mal tiempo
-        boolean encendida = noche || cerrado || e.momento == OCASO;
-        float vent = encendida ? 5 : .6f;
+        if (e.cielo == NIEVE || e.tema == Tema.NAVIDAD) rect(x + 6, y - 17, 22, 2, noche ? 4 : 5);
+        // ventanas: encendidas de noche, al anochecer, con mal tiempo, con música o a mano
+        boolean encendida = e.encendida(), viva = encendida && (e.luces == 1 || e.suena());
+        float vent = encendida ? 5 : noche ? .3f : .6f;
         int[] vx = {x + 4, x + 14, x + 22};
         for (int v : vx) {
             if (encendida && !noche) rect(v - 1, y - 7, 5, 5, .7f);
             rect(v, y - 6, 3, 3, vent);
+            if (viva) for (int j = 0; j < 9; j++) fija(v + j % 3, y - 6 + j / 3, SOL);
         }
+        if (viva) fija(x + 5, y - 11, SOL);
         pon(x + 5, y - 11, vent);
-        // embarcadero
+        if (e.tema == Tema.NAVIDAD) for (int i = 0; i < 9; i++) luz(x + 5 + i * 3, y - 9 + (i % 2), i + n);
+        embarcadero(x, y);
+    }
+    void embarcadero(int x, int y) {
         rect(x - 10, y + 1, 50, 1, .1f);
         for (int i = 0; i < 5; i++) rect(x - 8 + i * 9, y + 1, 1, 3, .1f);
+    }
+
+    // ---------- temas ----------
+    private static final int[] LUCES = {ROJO, SOL, HOJA, LLUEVE};
+    /** Bombilla de colores; con i + n cambia en cada fotograma. */
+    private void luz(int x, int y, int i) { fija(x, y, LUCES[i & 3]); }
+
+    void arbol(int n) {
+        int x = Math.round(w * .575f), a = Math.round(30 * Math.min(1, horizonte / 85f)), y = horizonte - a;
+        abeto(x, horizonte + 1, a, .7f);
+        for (int j = 4; j < a - 4; j += 3) {
+            int an = Math.round(j * .2f);
+            for (int q = -an; q <= an; q += 3) luz(x + q + (j / 3) % 2, y + j + 1, j / 3 + q + 40 + n);
+        }
+        for (int[] p : new int[][]{{0, -2}, {-1, -1}, {0, -1}, {1, -1}, {-2, 0}, {-1, 0}, {0, 0}, {1, 0}, {2, 0}, {-1, 1}, {1, 1}}) fija(x + p[0], y + p[1], SOL);
+    }
+
+    void avion(int n) {
+        // Cuanto menos falta, más lejos ha llegado
+        int x = Math.round(w * (.52f - .30f * Math.min(1, e.faltan / 45f))), y = Math.round(techo + margen + (horizonte - techo) * .43f);
+        for (int i = 2; i < x; i++) if ((i + n) % 5 != 0 && azar(i, 131) > (x - i) / (float) x * .9f) pon(x - i, y + 3 + (i % 7 == 0 ? 1 : 0), noche ? 3.2f : 5);
+        pega(Tema.avion(n % 2 == 0), x, y);
+    }
+
+    void torii(int n) {
+        int cx = Math.round(w * .19f), y = horizonte + Math.round((suelo - horizonte) * .34f);
+        int alto = Math.max(14, Math.min(32, Math.round((suelo - horizonte) * .62f))), an = Math.round(alto * .5f);
+        float v = noche ? 2.7f : cerrado ? 2.8f : 3.1f;
+        // El reflejo, roto por el agua
+        de = LACA;
+        for (int j = 1; j < alto * .55f && y + j < suelo; j++) {
+            int dx = Math.round((float) Math.sin(j * 1.3f + n * 1.57f) * (.5f + j * .08f));
+            if ((j + n) % 4 == 3) continue;
+            for (int l = -1; l <= 1; l += 2) rect(cx + l * (an - 4) - 1 + dx, y + j, 3, 1, v * .72f);
+        }
+        int c = y - alto;
+        for (int l = -1; l <= 1; l += 2) {
+            rect(cx + l * (an - 4) - 1, c + 4, 3, alto - 3, v);
+            rect(cx + l * (an - 4) + 1, c + 4, 1, alto - 3, v - .8f);
+            rect(cx + l * (an - 4) - 2, y - 1, 5, 2, .3f);
+        }
+        rect(cx - an + 1, c + 9, 2 * an - 1, 2, v);
+        rect(cx - 1, c + 4, 3, 5, v - .6f);
+        // El dintel, con las puntas hacia arriba y el tejadillo oscuro
+        for (int x = -an - 3; x <= an + 3; x++) {
+            int sube = Math.abs(x) > an + 1 ? 2 : Math.abs(x) > an - 3 ? 1 : 0;
+            pon(cx + x, c - sube, .3f); pon(cx + x, c + 1 - sube, .5f);
+            pon(cx + x, c + 2 - sube, v + .4f); pon(cx + x, c + 3 - sube, v);
+        }
+    }
+
+    void casaJaponesa() {
+        int x = Math.round(w * .655f), y = horizonte - 1;
+        boolean on = e.encendida(), viva = on && (e.luces == 1 || e.suena());
+        float papel = on ? 5 : noche ? 1.2f : cerrado ? 3.8f : 4.8f, palo = noche ? .2f : .7f;
+        rect(x + 1, y - 9, 28, 9, papel);
+        if (on) for (int j = y - 8; j < y - 2; j++) for (int i = x + 2; i < x + 28; i++) if (viva || noche) fija(i, j, SOL);
+        for (int i = 0; i <= 28; i += 4) { rect(x + 1 + i, y - 9, 1, 9, palo); for (int j = y - 9; j < y; j++) fija(x + 1 + i, j, 0); }
+        for (int i = 1; i < 30; i++) { pon(x + i, y - 5, palo); fija(x + i, y - 5, 0); pon(x + i, y - 1, 1.3f); fija(x + i, y - 1, 0); }
+        de = ROCA;
+        float teja = noche ? 0 : .3f;
+        for (int j = 0; j < 8; j++) {
+            int an = 8 + Math.round(j * j * .16f + j * .45f);
+            for (int i = -an; i <= an; i++) pon(x + 15 + i, y - 17 + j, teja + (j == 7 ? 2.2f : (i & 3) == 0 ? .9f : 0));
+        }
+        rect(x + 6, y - 18, 19, 1, teja + 2.6f);
+        for (int l = -1; l <= 1; l += 2) { pon(x + 15 + l * 9, y - 19, teja + 2.6f); pon(x + 15 + l * 20, y - 11, teja + 2.2f); pon(x + 15 + l * 21, y - 12, teja + 2.2f); }
+        de = CASA;
+        for (int l = 0; l < 2; l++) {     // farolillos
+            int fx = l == 0 ? x - 4 : x + 32;
+            pon(fx + 1, y - 10, .2f);
+            for (int j = 0; j < 5; j++) for (int i = 0; i < 3; i++) if (i == 1 || j > 0 && j < 4) fija(fx + i, y - 9 + j, on && i == 1 && j > 0 && j < 4 ? GATO : ROJO);
+        }
+        embarcadero(x, y);
+    }
+
+    // ---------- Tokio: el cruce de Shibuya desde la ventana de un piso alto ----------
+    private static final int[] NEON = {ROSA, CIAN, SOL, ROJO, HOJA, GATO};
+    /** Fila del horizonte visto desde arriba. La altura del piso es la unidad de medida de todo lo demás. */
+    private int lejos() { return Math.round(suelo * .385f); }
+    private float focoY() { return (suelo - lejos()) * 1.13f; }
+    private int px(float x, float z) { return Math.round(w * .5f + w * .565f * x / z); }
+    /** Fila de un punto a una altura a (0 la calle, 1 nuestro piso) y a distancia z. */
+    private int py(float a, float z) { return Math.round(lejos() + focoY() * (1 - a) / z); }
+
+    /** Centro del cruce, y calles que salen de él: ángulo y media anchura. */
+    private static final float CZ = 1.72f;
+    private static final float[][] CALLES = {{176, .27f}, {4, .27f}, {118, .19f}, {58, .19f}, {268, .30f}};
+    private static final float CEBRA0 = .43f, CEBRA1 = .60f;
+
+    void cruce(int n) {
+        boolean on = e.encendida();
+        ciudadLejos();
+        pavimento(n, on);
+        // De lejos a cerca: {x0, x1, z, fondo, alto, pantalla (0 no, 1 grande, 2 rótulos)}
+        float[][] casas = {
+            {-3.6f, -2.2f, 3.3f, .5f, 1.02f, 0}, {-1.95f, -1.2f, 3.4f, .5f, 1.16f, 2}, {1.35f, 2.0f, 3.4f, .5f, 1.10f, 2}, {2.2f, 3.5f, 3.2f, .5f, .98f, 0},
+            {-.25f, .32f, 3.1f, .4f, 1.0f, 0},
+            {-2.7f, -1.72f, 2.42f, .6f, .93f, 2}, {1.70f, 2.8f, 2.42f, .6f, 1.07f, 2},
+            {-1.62f, -.84f, 2.36f, .6f, .80f, 1}, {.86f, 1.6f, 2.34f, .6f, .74f, 1},
+            {-.36f, .36f, 2.45f, .5f, .86f, 3},
+            {-2.4f, -1.16f, 1.42f, .5f, .50f, 2}, {1.16f, 2.4f, 1.38f, .5f, .44f, 2},
+        };
+        for (int i = 0; i < casas.length; i++) edificio(casas[i], i, on, n);
+        if (e.pez > 0) coches();
+        gente(n);
+        ventana(n);
+    }
+
+    /** Hasta donde alcanza la vista: tejados pequeños, alguna torre y la roja. */
+    private void ciudadLejos() {
+        int hz = lejos(), fin = py(0, 2.6f);
+        float z = suelo / 155f;
+        de = ROCA;
+        for (int fila = 0; fila < 5; fila++) for (int x = -4, i = 0; x < w; i++) {
+            int an = 5 + (int) (azar(i, 181 + fila) * 6) + fila, base = hz + 3 + fila * Math.round(4 * z);
+            int a = Math.round((4 + azar(i, 191 + fila) * (fila < 2 ? 15 : 8)) * z);
+            float v = noche ? 1.25f - fila * .15f + azar(i, 201 + fila) * .3f : 3.1f - fila * .22f - azar(i, 201 + fila) * .4f;
+            for (int y = base - a; y <= fin; y++) for (int q = 0; q < an; q++) {
+                boolean cristal = q % 2 == 1 && (y - base + a) % 3 == 1 && azar(x + q, y + fila * 9) > .5f;
+                de = ROCA;
+                pon(x + q, y, cristal && !noche ? v - .7f : v);
+                if (x + q >= 0 && x + q < w && y < h) fija(x + q, y, cristal && noche && azar(x + q, y) > .25f ? (azar(y, x + q) > .2f ? SOL : CIAN) : 0);
+            }
+            x += an;
+        }
+        int tx = Math.round(w * .70f), ta = Math.round(30 * z);
+        de = LACA;
+        for (int j = 0; j < ta; j++) {
+            float f = j / (float) ta;
+            int an = Math.round(5 * f * f * f + f);
+            for (int i = -an; i <= an; i++) if (an < 2 || Math.abs(i) == an || (i + j & 1) == 0) { pon(tx + i, hz + 4 - ta + j, noche ? 3.4f : 3); fija(tx + i, hz + 4 - ta + j, 0); }
+        }
+    }
+
+    private void pavimento(int n, boolean on) {
+        boolean moja = e.cielo == LLUVIA || e.cielo == TORMENTA;
+        for (int y = py(0, 2.7f); y < h; y++) {
+            float z = focoY() / Math.max(1, y - lejos());
+            for (int x = 0; x < w; x++) {
+                float mx = (x + .5f - w * .5f) * z / (w * .565f), mz = z - CZ, r = (float) Math.sqrt(mx * mx + mz * mz);
+                boolean calzada = r < CEBRA0, raya = false;
+                for (float[] c : CALLES) {
+                    double g = Math.toRadians(c[0]);
+                    float a = (float) (mx * Math.cos(g) + mz * Math.sin(g)), b = (float) (mz * Math.cos(g) - mx * Math.sin(g));
+                    if (a < 0 || Math.abs(b) > c[1]) continue;
+                    calzada = true;
+                    if (a > CEBRA0 && a < CEBRA1) raya |= franja(b, .075f);
+                    else if (a > CEBRA1 + .05f && Math.abs(b) < .012f) raya |= franja(a, .12f);
+                }
+                // La diagonal
+                float a = mx * .80f + mz * .60f, b = mz * .80f - mx * .60f;
+                if (Math.abs(b) < .10f && Math.abs(a) < .52f) raya = franja(a, .085f);
+                float s = noche ? (calzada ? .75f : 1.5f) : cerrado ? (calzada ? 1.5f : 2.7f) : calzada ? 1.7f : 3.1f;
+                if (e.cielo == NIEVE && !calzada) s = 4;
+                if (raya) s = noche ? 4 : 4.7f;
+                else s += (azar(x, y) - .5f) * .25f;
+                if (on && noche) s += .8f * (float) Math.exp(-Math.max(0, y - py(0, 2.36f)) / 9f);     // luz de las pantallas
+                de = SUELO;
+                pon(x, y, s);
+                fija(x, y, 0);
+                if (on && (noche || moja) && !raya) {     // y su color, en el suelo
+                    float cae = (y - py(0, 2.4f)) / (float) (suelo - py(0, 2.4f));
+                    // Rayas verticales bajo cada luz: largas si está mojado, apenas un halo si no
+                    float raya2 = azar(x, 212) * (moja ? 1 : .32f);
+                    if (cae < raya2 && azar(x, 213) > .55f && azar(x / 2, y / 2 + n * 3) > .35f + cae * .6f) fija(x, y, NEON[(int) (azar(x / 9, 211) * 6)]);
+                }
+            }
+        }
+    }
+    private static boolean franja(float v, float paso) { float q = v / paso + 50; return q - (int) q < .52f; }
+
+    private void edificio(float[] c, int i, boolean on, int n) {
+        float z = c[2], alto = c[4];
+        int x0 = px(c[0], z), x1 = px(c[1], z), arriba = py(alto, z), abajo = py(0, z), tipo = (int) c[5];
+        float v = noche ? .55f + azar(i, 221) * .6f : (cerrado ? 2.1f : 2.5f) + azar(i, 221) * 1.1f;
+        // El lado que da al centro
+        float xl = c[0] > 0 ? c[0] : c[1];
+        if (c[0] > 0 || c[1] < 0) {
+            int a = px(xl, z), b = px(xl, z + c[3]), paso = b > a ? 1 : -1;
+            for (int x = a; x != b; x += paso) {
+                float f = (x - a) / (float) (b - a), zz = 1 / ((1 - f) / z + f / (z + c[3]));
+                int t0 = py(alto, zz), t1 = py(0, zz);
+                for (int y = t0; y <= t1; y++) {
+                    float fa = (t1 - y) / (float) Math.max(1, t1 - t0) * alto * 17, fq = f * 6;
+                    boolean cristal = fa - (int) fa > .45f && fq - (int) fq > .35f && fa > 1.5f;
+                    muro(x, y, v - .55f, cristal, i, on);
+                    if (fa < 1.3f && on) fija(x, y, NEON[((int) fq + i) % 6]);
+                }
+            }
+        }
+        // Tejado, que se ve si es más bajo que nosotros
+        if (alto < 1) {
+            int fondo = py(alto, z + c[3]);
+            for (int y = fondo; y < arriba; y++) {
+                float f = (arriba - y) / (float) Math.max(1, arriba - fondo);
+                int a = Math.round(mezcla(x0, px(c[0], z + c[3]), f)), b = Math.round(mezcla(x1, px(c[1], z + c[3]), f));
+                de = ROCA;
+                for (int x = a; x <= b; x++) { boolean aire = azar((x - a) / 4, y / 2 + i * 7) > .72f; pon(x, y, e.cielo == NIEVE ? 4.6f : v + (aire ? -.4f : .5f)); fija(x, y, 0); }
+            }
+        }
+        for (int y = arriba; y <= abajo; y++) for (int x = x0; x < x1; x++) {
+            int fy = y - arriba, fx = x - x0;
+            muro(x, y, y == arriba ? v + 1 : v, fy > 1 && fy % 3 != 0 && fx % 3 != 0 && y < abajo - 4, i, on);
+            if (y > abajo - 4) { if (y == abajo - 3) fija(x, y, on ? NEON[(i + fx / 7) % 6] : PANEL); else if (on && fx % 4 != 0) fija(x, y, azar(fx / 4, i) > .4f ? SOL : NUBE); }
+        }
+        int an = x1 - x0, al = abajo - arriba;
+        if (tipo == 3) pantallaGrande(x0, arriba, an, al, on, n);
+        if (tipo == 1) pantalla(x0 + 3, arriba + 3, an - 6, Math.round(al * .42f), i, on, n);
+        if (tipo > 0 && tipo < 3) for (int k = 0; k < 3; k++) {
+            int ra = Math.max(3, Math.min(7, an / 5)), rl = Math.round(al * (.34f + .2f * azar(k, i + 231)));
+            int rx = tipo == 1 ? x0 + 2 + k * (an - ra - 4) / 2 : x0 + 2 + k * (an - ra - 4) / 2, ry = tipo == 1 ? arriba + Math.round(al * .52f) : arriba + 4 + k * 3;
+            if (tipo == 1) rl = Math.round(al * .32f);
+            rotulo(rx, ry, ra, rl, NEON[(i * 2 + k * 5) % 6], !on || (n + k + i) % 4 == 0 && azar(i, k + 241) > .7f);
+        }
+    }
+    private void muro(int x, int y, float v, boolean cristal, int i, boolean on) {
+        if (x < 0 || x >= w || y < 0 || y >= h) return;
+        de = ROCA;
+        pon(x, y, Math.max(0, v)); fija(x, y, 0);
+        if (!cristal) return;
+        float r = azar(x / 3 + i * 31, y / 3);
+        if (noche && e.luces != 2 && r > .52f) fija(x, y, r > .93f ? CIAN : SOL);
+        else { de = AGUA; pon(x, y, noche ? .6f : r > .8f ? 4.3f : 2.1f); }
+    }
+    private void rotulo(int x, int y, int an, int al, int color, boolean apagado) {
+        for (int j = 0; j < al; j++) for (int q = 0; q < an; q++) {
+            boolean trazo = q > 0 && q < an - 1 && j > 0 && j < al - 1 && j % 4 != 0 && azar(x + q, y + j) > .45f;
+            fija(x + q, y + j, trazo ? (apagado ? NUBE3 : color == SOL || color == CIAN ? PANEL : NUBE) : apagado ? PANEL : color);
+        }
+    }
+    /** Anuncios abstractos: ondas y círculos que se mueven. */
+    private void pantalla(int x, int y, int an, int al, int i, boolean on, int n) {
+        int a = NEON[(i * 5 + 1) % 6], b = NEON[(i * 5 + 3) % 6];
+        for (int j = -1; j <= al; j++) for (int q = -1; q <= an; q++) {
+            boolean marco = j < 0 || q < 0 || j == al || q == an;
+            float d = i % 2 == 0 ? j - al * .55f - (float) Math.sin(q * .45f + n * 1.57f) * al * .22f : 5 - (float) Math.hypot(q - an * .5f, (j - al * .5f) * 1.1f);
+            fija(x + q, y + j, marco || !on ? PANEL : d > 1.2f ? b : d > 0 ? NUBE : a);
+        }
+    }
+    /** La del edificio del centro; con música enseña la portada. */
+    private void pantallaGrande(int x0, int y0, int an, int al, boolean on, int n) {
+        int m = 2, pa = an - 2 * m, pl = Math.round(al * .66f), x = x0 + m, y = y0 + 3;
+        int[] c = e.cancion == null ? null : e.cancion.portada;
+        if (c == null || !on) { pantalla(x, y, pa, pl, 3, on, n); return; }
+        float mn = 1, mx = 0;
+        for (int q : c) { mn = Math.min(mn, luzDe(q)); mx = Math.max(mx, luzDe(q)); }
+        de = CIELO;
+        for (int j = -1; j <= pl; j++) for (int q = -1; q <= pa; q++) {
+            fija(x + q, y + j, 0);
+            // Se recorta a lo alto o a lo ancho para no deformarla
+            float lado = Math.max(pa, pl);
+            int cx = (int) ((q + (lado - pa) / 2) / lado * PORTADA), cy = (int) ((j + (lado - pl) / 2) / lado * PORTADA);
+            boolean marco = j < 0 || q < 0 || j == pl || q == pa;
+            pon(x + q, y + j, marco ? 0 : 1 + 4 * (luzDe(c[Math.max(0, Math.min(PORTADA - 1, cy)) * PORTADA + Math.max(0, Math.min(PORTADA - 1, cx))]) - mn) / Math.max(.15f, mx - mn));
+        }
+        if (e.suena()) notas(x + pa - 4, y + 4, n);
+    }
+
+    /** Una persona vista desde arriba: cabeza, ropa y, si llueve, el paraguas. */
+    private void persona(float x, float z, int i) {
+        int a = px(x, z), b = py(0, z), alto = z < 1.5f ? 4 : 3, an = z < 1.35f ? 2 : 1;
+        if (b >= suelo) return;
+        boolean moja = e.cielo == LLUVIA || e.cielo == TORMENTA || e.cielo == NIEVE;
+        int ropa = (int) (azar(i, 251) * 9);
+        for (int j = 0; j < alto; j++) for (int q = 0; q < an; q++) {
+            de = SUELO;
+            fija(a + q, b - j, 0); pon(a + q, b - j, j == alto - 1 ? .2f : noche ? .3f : .5f);
+            if (j > 0 && j < alto - 1 && ropa < 6) fija(a + q, b - j, ropa < 2 ? NUBE2 : ropa == 2 ? ROJO2 : ropa == 3 ? GATO2 : ropa == 4 ? NUBE3 : ROSA);
+        }
+        if (moja) for (int q = -1; q <= an; q++) fija(a + q, b - alto + 1, i % 3 == 0 ? NUBE : NEON[i % 6]);
+    }
+    /** Filas que cruzan en los dos sentidos: en cuatro fotogramas cada uno llega a donde estaba el de delante. */
+    private void gente(int n) {
+        int id = 0;
+        boolean pasan = e.pez == 0;
+        float hueco = .11f;
+        for (int c = 0; c <= CALLES.length; c++) {
+            boolean diagonal = c == CALLES.length;
+            double g = diagonal ? 0 : Math.toRadians(CALLES[c][0]);
+            int filas = diagonal ? 4 : 3;
+            float medio = diagonal ? .50f : CALLES[c][1] + .06f;
+            for (int f = 0; f < filas; f++) {
+                float fuera = diagonal ? -.085f + f * .056f : CEBRA0 + .03f + f * .05f, sentido = f % 2 == 0 ? 1 : -1;
+                for (float s = -medio + azar(f, c + 261) * hueco; s < medio; s += hueco) {
+                    id++;
+                    if (azar(id, 271) > (diagonal ? .5f : .42f)) continue;
+                    float t = pasan ? s + sentido * hueco * n / 4 : Math.signum(s) * (medio + .03f + azar(id, 281) * .09f);     // con coches, esperan en la acera
+                    if (diagonal) persona(t * .80f - fuera * .60f, CZ + t * .60f + fuera * .80f, id);
+                    else persona((float) (fuera * Math.cos(g) - t * Math.sin(g)), CZ + (float) (fuera * Math.sin(g) + t * Math.cos(g)), id);
+                }
+            }
+        }
+        for (int i = 0; i < 46; i++) {     // y los que van por las aceras
+            float x = -1.1f + 2.2f * azar(i, 291), z = 1.2f + 1.05f * azar(i, 292), r = (float) Math.hypot(x, z - CZ);
+            if (r > .62f && Math.abs(z - CZ) > .34f) persona(x + (i % 2 == 0 ? 1 : -1) * n * .006f, z, 500 + i);
+        }
+    }
+
+    /** Al tocar la calle, el semáforo da paso a los coches. */
+    private void coches() {
+        int[] color = {NUBE, SOL, ROJO, HOJA, CIAN, NUBE2};
+        for (int i = 0; i < 6; i++) {
+            boolean ida = i % 2 == 0;
+            float z = CZ + (ida ? -.13f : .12f), x = (ida ? 1 : -1) * (-2.3f + (e.pez - 1) * .36f + (i / 2) * .62f);
+            int a = px(x, z), b = py(0, z), an = Math.round(w * .072f), al = 4;
+            for (int j = 0; j <= al; j++) for (int q = 0; q < an; q++) {
+                if ((j == 0 || j == al) && (q == 0 || q == an - 1)) continue;
+                boolean techo = j < 2 && q > 2 && q < an - 3;
+                if (j == 0 && !techo) continue;
+                fija(a + q, b - al + j, j == al ? (q % (an - 5) == 2 ? PANEL : color[i]) : j == 1 && techo ? PANEL : color[i]);
+            }
+            int morro = ida ? a + an : a - 1;
+            for (int q = 0; q < (noche ? 7 : 1); q++) if (q == 0 || azar(q, e.pez) > q * .1f) fija(morro + (ida ? q : -q), b - 1, SOL);
+            fija(ida ? a : a + an - 1, b - 2, ROJO);
+        }
+    }
+
+    /** El ventanal: dos montantes finos, el alféizar y, si llueve, gotas en el cristal. */
+    private void ventana(int n) {
+        for (int y = 0; y < suelo; y++) for (int x = 0; x < w; x++) {     // un brillo en diagonal
+            float q = (x + y * .55f) / w;
+            if (q > .50f && q < .60f || q > .63f && q < .655f) t[y * w + x] += noche ? .1f : .16f;
+        }
+        if (e.cielo == LLUVIA || e.cielo == TORMENTA) for (int i = 0; i < w / 5; i++) {
+            int x = Math.round(azar(i, 301) * w), y = Math.round(azar(i, 302) * suelo), cae = i % 5 == 0 ? n * 3 : 0;
+            de = CIELO;
+            for (int j = 0; j < (i % 5 == 0 ? 7 : 2); j++) if (y + cae + j < suelo - 3) { fija(x, y + cae + j, 0); pon(x, y + cae + j, i % 5 == 0 && j < 5 ? 2.6f : 4.4f); }
+        }
+        de = SUELO;
+        for (int k = 0; k < 2; k++) {
+            int x = Math.round(w * (k == 0 ? .345f : .64f));
+            for (int y = 0; y < suelo; y++) for (int q = 0; q < 3; q++) { fija(x + q, y, 0); pon(x + q, y, q == 0 ? (noche ? 1.4f : 1.9f) : .1f); }
+        }
+        for (int y = suelo - 3; y < h; y++) for (int x = 0; x < w; x++) { fija(x, y, 0); pon(x, y, y == suelo - 3 ? (noche ? 2 : 3) : y < suelo + 1 ? .9f : 0); }
+    }
+
+    // ---------- Osaka: el canal de Dotonbori desde un puente ----------
+    /** Cada edificio llega hasta donde el siguiente se ve a esta escala (PASO); FONDO: donde acaban; ORILLA: donde empieza el paseo. */
+    private static final float PASO = .68f, FONDO = .11f, ORILLA = .70f;
+    private int horizonteCanal() { return Math.round(suelo * .56f); }
+    /** Escala de la fachada en una columna: 1 en el borde del dibujo, 0 en el punto de fuga. */
+    private float escala(int x) { return Math.abs(x - w * .5f) / (w * .5f); }
+    /** Lo que queda el paseo por debajo de los ojos, en el borde. */
+    private float ojos() { return (suelo - horizonteCanal()) * .5f; }
+
+    void canal(int n) {
+        int hz = horizonteCanal(), v = w / 2;
+        float z = suelo / 155f, E = ojos();
+        boolean on = e.encendida();
+        // Al fondo, edificios y otro puente
+        for (int i = -4; i <= 4; i++) {
+            int a = Math.round((16 + azar(i, 311) * 17) * z), x = v + i * 7 - 3;
+            de = ROCA;
+            for (int y = hz - a; y <= hz; y++) for (int q = 0; q < 7; q++) {
+                boolean cristal = q % 2 == 1 && (y - hz + a) % 3 == 2 && azar(x + q, y) > .45f;
+                pon(x + q, y, noche ? .9f + (i & 1) * .3f : cristal ? 1.7f : 3 - (i & 1) * .4f);
+                if (cristal && noche && on) fija(x + q, y, SOL);
+            }
+        }
+        for (int x = 0; x < w; x++) fachada(x, z, E, on, n);
+        for (int k = 4; k >= 0; k--) for (int l = 0; l < 2; l++) rotulos(k, l, z, on, n);
+        pulpo(on, n, z);
+        int medio = Math.round(w * .5f * .24f), py = hz - Math.round(3 * z);
+        de = LACA;
+        for (int x = -medio; x <= medio; x++) {
+            int sube = Math.round(3 * z * (1 - x * x / (float) (medio * medio)));
+            for (int j = 0; j < 4; j++) { fija(v + x, py - sube + j, 0); pon(v + x, py - sube + j, j == 0 ? 4 : noche ? 2.3f : 3); }
+            if (x % 3 == 0) { fija(v + x, py - sube - 1, on ? SOL : 0); pon(v + x, py - sube - 1, 1); }
+        }
+        agua(n, E, on);
+        farolillos(on, n);
+        barcaTuristica(n);
+    }
+
+    private void fachada(int x, float z, float E, boolean on, int n) {
+        float d = escala(x);
+        if (d < FONDO) return;
+        int l = x < w / 2 ? 0 : 1, hz = horizonteCanal();
+        float prof = (float) (Math.log(Math.min(1, d)) / Math.log(PASO));
+        int k = (int) prof;
+        float q = prof - k;                                  // por dónde va dentro del edificio, de 0 a 1
+        float alto = (31 + azar(k * 2 + l, 321) * 17) * z;
+        int cima = Math.round(hz - alto * d), pie = Math.round(hz + E * d);
+        float muro = (noche ? .4f + azar(k + 9 * l, 322) * .7f : (cerrado ? 1.8f : 2.2f) + azar(k + 9 * l, 322) * 1.3f) - (l == 1 && !noche ? .5f : 0);
+        int tienda = NEON[(k + l * 2 + 1) % 6];
+        for (int y = cima; y <= pie; y++) {
+            float a = (hz - y) / d + E;                      // altura desde el paseo, igual en toda la fachada
+            de = ROCA;
+            fija(x, y, 0);
+            pon(x, y, y == cima ? muro + 1.1f : q < .04f ? Math.max(0, muro - .7f) : muro);
+            if (a < E * .62f) {                              // los restaurantes del paseo
+                float hueco = q * 4;
+                if (a > E * .50f) fija(x, y, on ? tienda : PANEL);
+                else if (a > 1.5f && hueco - (int) hueco > .16f) { if (on) fija(x, y, azar((int) hueco + k * 7, l + 331) > .35f ? SOL : GATO); else pon(x, y, .5f); }
+            } else {
+                float fa = a / 5.5f, fq = q * 6;
+                if (fa - (int) fa > .42f && fq - (int) fq > .3f && y > cima + 1) {
+                    boolean luz = azar((int) fa + k * 17, (int) fq + l * 40) > (noche ? .5f : .8f);
+                    if (noche && luz && on) fija(x, y, SOL);
+                    else { de = AGUA; pon(x, y, noche ? .7f : luz ? 4.2f : 1.7f); }
+                }
+            }
+        }
+    }
+
+    /** Los rótulos que salen de las fachadas, de cara a quien mira. */
+    private void rotulos(int k, int l, float z, boolean on, int n) {
+        for (int i = 0; i < 2; i++) {
+            float d = (float) Math.pow(PASO, k + (i == 0 ? .72f : .25f));
+            if (d < .16f) return;
+            int pared = Math.round(w * .5f + (l == 0 ? -d : d) * w * .5f), an = Math.max(2, Math.round((i == 0 ? 14 : 11) * d)), al = Math.max(4, Math.round((i == 0 ? 26 : 12) * d * z));
+            int x = l == 0 ? pared : pared - an, y = horizonteCanal() - Math.round((i == 0 ? 30 : 10 + 10 * azar(k, l + 341)) * d * z);
+            rotulo(x, y, an, al, NEON[(k * 5 + l * 2 + i * 3 + 1) % 6], !on || (n + k + i * 2) % 4 == 0 && azar(k + l * 5, i + 342) > .65f);
+        }
+    }
+
+    /** Un pulpo de cartón piedra en la fachada, que mueve los brazos. */
+    private void pulpo(boolean on, int n, float z) {
+        int cx = Math.round(w * .835f), cy = horizonteCanal() - Math.round(13 * z), r = Math.max(3, Math.round(7 * z));
+        for (int j = -r; j <= r * 2; j++) for (int i = -r * 2; i <= r * 2; i++) {
+            boolean cabeza = i * i + j * j * 1.2f <= r * r, brazo = false;
+            if (j > 0) for (int b = -3; b <= 3; b += 2) {
+                float bx = b * (r * .28f + j * .22f) + (float) Math.sin(j * .8f + n * 1.57f + b) * 1.2f;
+                if (Math.abs(i - bx) < 1.05f && j < r * 1.7f - Math.abs(b) * .5f) brazo = true;
+            }
+            if (cabeza || brazo) fija(cx + i, cy + j, !on ? ROJO2 : cabeza && i * i + (j + 2) * (j + 2) < r * r * .55f || brazo && j % 3 == 0 ? ROJO : ROJO2);
+        }
+        for (int l = -1; l <= 1; l += 2) { fija(cx + l * 2, cy, NUBE); fija(cx + l * 2, cy + 1, PANEL); }
+    }
+
+    /** El agua devuelve lo que tiene encima, en franjas que se mueven, y a los lados el paseo. */
+    private void agua(int n, float E, boolean on) {
+        int hz = horizonteCanal();
+        for (int y = hz + 1; y < h; y++) for (int x = 0; x < w; x++) {
+            float d = escala(x);
+            int pie = Math.round(hz + E * d);
+            if (y <= pie && d >= FONDO) continue;
+            float p = (y - hz) / E, lado = d / p;
+            fijo[y * w + x] = 0;
+            if (lado > ORILLA) {     // el paseo
+                de = SUELO;
+                float s = noche ? 1.5f : cerrado ? 2.6f : 3;
+                if (lado < ORILLA + .035f / p + .02f) s = noche ? 2.8f : 4.4f;
+                else if (on && noche && azar(x, y) > .5f) s += .8f;
+                pon(x, y, s);
+                continue;
+            }
+            int onda = Math.round((float) Math.sin(y * 1.7f + n * 1.57f) * (.6f + p * .9f)), xx = Math.max(0, Math.min(w - 1, x + onda));
+            int src = 2 * Math.round(hz + E * Math.max(0, escala(xx) - .02f)) - y - Math.round(2 * p);
+            float s = noche ? .75f : cerrado ? 1.7f : 2.1f, quiebra = ruido(x / 7f + n * .5f, y * 1.9f);
+            de = AGUA;
+            if (src > 0) {
+                int o = src * w + xx;
+                boolean llega = quiebra > .22f + .3f * Math.max(0, p - .6f);
+                if (llega && fijo[o] > 0 && fijo[o] != PANEL) { pon(x, y, s); fija(x, y, fijo[o]); continue; }
+                s = mezcla(s, t[o], llega ? .55f : .2f);
+                if (llega && m[o] != CIELO) de = m[o];
+            }
+            pon(x, y, Math.max(0, s + (quiebra - .5f) * .9f));
+        }
+        // La barandilla desde la que se mira
+        de = SUELO;
+        for (int y = suelo - 1; y < h; y++) for (int x = 0; x < w; x++) { fija(x, y, 0); pon(x, y, y == suelo - 1 ? (noche ? 2 : 3) : y < suelo + 2 ? .9f : 0); }
+    }
+
+    /** Una fila de farolillos a cada orilla, colgados sobre el borde. */
+    private void farolillos(boolean on, int n) {
+        for (int l = -1; l <= 1; l += 2) for (float p = 1.62f; p > .3f; p *= .84f) {
+            int x = Math.round(w * .5f + l * ORILLA * 1.06f * p * w * .5f), y = horizonteCanal() + Math.round(ojos() * p * .24f);
+            int r = p > 1.1f ? 2 : p > .6f ? 1 : 0;
+            for (int j = -r; j <= r; j++) for (int i = -Math.min(1, r); i <= Math.min(1, r); i++)
+                fija(x + i, y + j, r == 2 && Math.abs(j) == 2 ? (i == 0 ? PANEL : ROJO2) : on && i == 0 ? GATO : ROJO);
+        }
+    }
+
+    /** El barco de paseo. Espera en medio del canal; al tocar el agua se acerca y pasa por debajo. */
+    private void barcaTuristica(int n) {
+        float p = e.pez > 0 ? .55f * (float) Math.pow(1.2f, e.pez) : .72f, E = ojos();
+        int y = horizonteCanal() + Math.round(E * p * 1.05f) + (e.pez == 0 && n % 4 > 1 ? 1 : 0), an = Math.max(5, Math.round(w * .075f * p)), al = Math.max(3, Math.round(7 * p * suelo / 155f));
+        int cx = Math.round(w * .5f);
+        boolean luz = noche || cerrado;
+        for (int j = 0; j < al; j++) for (int i = -an; i <= an; i++) {
+            int yy = y - al + j;
+            if (yy >= suelo - 1) continue;
+            float f = j / (float) al;
+            if (f > .5f && Math.abs(i) > an - (f - .5f) * an * .5f) continue;
+            fija(cx + i, yy, f < .2f ? NUBE : f > .72f ? ROJO : f > .5f ? SOL : (i + an) % 4 == 0 ? ROJO2 : luz ? SOL : PANEL);
+            if (f >= .2f && f < .5f && Math.abs(i) > an - 1) { fijo[yy * w + cx + i] = ROJO2; }
+        }
+        de = CIELO;
+        for (int l = -1; l <= 1; l += 2) for (int j = 0; j < 5; j++) if (y + j < suelo - 1) { fija(cx + l * (an + j), y + j, 0); pon(cx + l * (an + j), y + j, noche ? 3 : 4.8f); }
+        if (e.suena() && e.pez == 0) { pega(Dibujo.guitarrista(n), cx - 5, y - al - 9); notas(cx + 3, y - al - 9, n); }
     }
 
     void abetos() {
@@ -518,6 +1071,88 @@ public final class Escena {
         rect(x + 1, y + 1, 13, 1, .5f); rect(x + 3, y + 2, 9, 1, .5f);
     }
 
+    void fija(int x, int y, int color) { if (x >= 0 && y >= 0 && x < w && y < h) fijo[y * w + x] = (byte) color; }
+    /** Pega un dibujo con los tonos de la paleta ampliada. */
+    void pega(Cuadro c, int x, int y) {
+        for (int j = 0; j < c.h; j++) for (int i = 0; i < c.w; i++) {
+            int v = c.t[j * c.w + i];
+            if (v < 0) continue;
+            de = CIELO;
+            pon(x + i, y + j, v < 6 ? v : 0);
+            fija(x + i, y + j, v < 6 ? 0 : v);
+        }
+    }
+
+    /** Notas que suben de la guitarra; en cuatro fotogramas cada una llega a donde empezaba la siguiente. */
+    void notas(int x, int y, int n) {
+        for (int i = 0; i < 3; i++) {
+            int edad = i * 4 + n;
+            pega(Dibujo.nota(i % 2 == 1), x + edad + Math.round(2 * (float) Math.sin(edad * 1.57f)), y - 7 - edad * 2);
+        }
+    }
+
+    void guitarra(int n) {
+        int x = Math.round(w * .41f) + 3, y = horizonte + Math.round((suelo - horizonte) * .27f) - 9;
+        pega(Dibujo.guitarrista(n), x, y);
+        notas(x + 8, y, n);
+    }
+
+    /** Un salto: sube, da la vuelta y vuelve a entrar, con salpicaduras a los dos lados. */
+    void pez() {
+        float f = (e.pez - 1) / 6f;
+        int x0 = Math.round(w * (.10f + .42f * e.pezX)), largo = 30, agua = horizonte + Math.round((suelo - horizonte) * .62f);
+        de = CIELO;
+        ondas(x0, agua, e.pez);
+        ondas(x0 + largo, agua, e.pez - 6);
+        if (f > 1) return;
+        float alto = Math.min(26, (suelo - horizonte) * .6f);
+        float cx = x0 + largo * f, cy = agua - alto * (float) Math.sin(Math.PI * f);
+        double giro = Math.atan2(-alto * Math.PI * Math.cos(Math.PI * f), largo);
+        float c = (float) Math.cos(giro), s = (float) Math.sin(giro);
+        for (int j = -9; j <= 9; j++) for (int i = -9; i <= 9; i++) {
+            int x = Math.round(cx) + i, y = Math.round(cy) + j;
+            if (y > agua) continue;     // lo que queda bajo el agua no se ve
+            float u = i * c + j * s, v = -i * s + j * c;
+            boolean cuerpo = u * u / 25 + v * v / 5.5f <= 1, cola = u < -4 && u > -8 && Math.abs(v) <= -u - 3.4f;
+            if (cuerpo || cola) fija(x, y, cola || v < -.8f ? GATO2 : GATO);
+            if (cuerpo && Math.abs(u - 3) < .6f && Math.abs(v + .4f) < .6f) { fija(x, y, 0); pon(x, y, 0); }
+        }
+    }
+    private void ondas(int cx, int cy, int edad) {
+        if (edad < 1 || edad > 4) return;
+        float rx = 2 + edad * 2.4f, ry = rx * .34f;
+        for (int g = 0; g < 48; g++) {
+            double q = g * Math.PI / 24;
+            pon(cx + (int) Math.round(Math.cos(q) * rx), cy + (int) Math.round(Math.sin(q) * ry), edad == 4 ? 3.4f : 5);
+        }
+        if (edad < 4) for (int i = -2; i <= 2; i++) if (i != 0) pon(cx + i * (1 + edad), cy - (edad == 2 ? 7 : 4) + Math.abs(i), 5);
+    }
+
+    // ---------- la franja de la música ----------
+    /** Centro de cada botón: 0 anterior, 1 pausa, 2 siguiente. */
+    public int centroMando(int i) { return w - margen - 6 - (2 - i) * 23; }
+    public int cimaFranja() { return h - franja; }
+    /** Donde empiezan el título y el artista. */
+    public int inicioCancion() { return margen + PORTADA + 6; }
+
+    private void musica() {
+        for (int y = cimaFranja(); y < h; y++) for (int x = 0; x < w; x++) { m[y * w + x] = CIELO; t[y * w + x] = 0; fija(x, y, PANEL); }
+        int x0 = margen, y0 = cimaFranja() + (FRANJA - PORTADA) / 2;
+        int[] p = e.cancion.portada;
+        // La portada, con los tonos del cielo: del más oscuro al más claro que tenga
+        float mn = 1, mx = 0;
+        if (p != null) for (int c : p) { mn = Math.min(mn, luzDe(c)); mx = Math.max(mx, luzDe(c)); }
+        for (int j = 0; j < PORTADA; j++) for (int i = 0; i < PORTADA; i++) {
+            if ((i == 0 || i == PORTADA - 1) && (j == 0 || j == PORTADA - 1)) continue;
+            fija(x0 + i, y0 + j, 0);
+            pon(x0 + i, y0 + j, p == null ? 1 : .3f + 4.7f * (luzDe(p[j * PORTADA + i]) - mn) / Math.max(.15f, mx - mn));
+        }
+        if (p == null) pega(Dibujo.nota(true), x0 + 7, y0 + 6);
+        pega(Dibujo.salta(5, true), centroMando(0) - 4, h - FRANJA / 2 - 4);
+        pega(e.cancion.suena ? Dibujo.pausa(5) : Dibujo.play(5), centroMando(1) - 3, h - FRANJA / 2 - 4);
+        pega(Dibujo.salta(5, false), centroMando(2) - 4, h - FRANJA / 2 - 4);
+    }
+
     void primerPlano() {
         for (int x = 0; x < w; x++) {
             float f = x / (float) w;
@@ -555,7 +1190,7 @@ public final class Escena {
             for (int j = 0; j < largo && y + j < suelo - 4; j++) pon(x - j / 3, y + j, i % 3 == 0 ? 5 : 4);
         }
         int alto = suelo - horizonte;
-        for (int i = 0; i < 16; i++) {       // ondas en el agua
+        if (e.tema != Tema.TOKIO) for (int i = 0; i < 16; i++) {       // ondas en el agua
             int edad = (n + i) % 4;
             float p = .15f + .75f * azar(i, 111);
             int cx = Math.round(azar(i, 112) * w), cy = horizonte + Math.round(p * alto);
@@ -641,7 +1276,7 @@ public final class Escena {
 
     // ---------- barras de las 24 horas ----------
     public float centroBarra(int i) { return margen + (w - 2 * margen) * (i + .5f) / 24f; }
-    public int baseBarras() { return h - 15; }
+    public int baseBarras() { return h - franja - 15; }
 
     void barras() {
         float mn = 99, mx = -99;

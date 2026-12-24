@@ -20,8 +20,8 @@ final class Pintor {
 
     static final class Hoja {
         Bitmap[] fotos; boolean conBarras;
-        /** Parte del alto, desde abajo, que ocupan las barras y su hora. */
-        float zonaBarras;
+        /** Para colocar las zonas que se tocan. */
+        Escena esc;
     }
 
     static Hoja pinta(Context c, Tiempo.Foto f, int anchoPx, int altoPx, int fotogramas, boolean corriendo) {
@@ -44,14 +44,14 @@ final class Pintor {
                 b.setPixels(fila, 0, W, 0, y * s, W, s);
             }
             Canvas cv = new Canvas(b);
-            textos(c, cv, esc, f, s, H);
+            textos(c, cv, esc, f, s);
             if (esc.conBarras && f.estado.temps != null)
                 pega(cv, corriendo ? Dibujo.pausa(4) : Dibujo.play(4), esc.pal, esc.w - esc.margen - 7, esc.suelo - 8, s);
             if (redondear) recorta(cv, W, H, 24 * c.getResources().getDisplayMetrics().density);
             r[n] = b;
         }
         Hoja h = new Hoja();
-        h.fotos = r; h.conBarras = esc.conBarras; h.zonaBarras = 47f / esc.h;
+        h.fotos = r; h.conBarras = esc.conBarras; h.esc = esc;
         return h;
     }
 
@@ -67,7 +67,7 @@ final class Pintor {
         }
     }
 
-    static void textos(Context c, Canvas cv, Escena esc, Tiempo.Foto f, int s, int H) {
+    static void textos(Context c, Canvas cv, Escena esc, Tiempo.Foto f, int s) {
         if (f.estado.esqueleto) {
             TextPaint q = new TextPaint(Paint.ANTI_ALIAS_FLAG);
             q.setTypeface(letra(c));
@@ -101,12 +101,23 @@ final class Pintor {
             } else linea = prueba;
         }
         cv.drawText(linea, m, y, p);
+        if (f.estado.faltan >= 0) cv.drawText(Tiempo.cuenta(f.estado.faltan), m, y + 11 * s, p);
         p.clearShadowLayer();
+        if (esc.franja > 0) {
+            Escena.Cancion k = f.estado.cancion;
+            float x = esc.inicioCancion() * s, cabe = (esc.centroMando(0) - 9) * s - x;
+            boolean solo = k.artista.isEmpty();
+            p.setTextSize(11 * s);
+            cv.drawText(TextUtils.ellipsize(k.titulo, p, cabe, TextUtils.TruncateAt.END).toString(), x, (esc.cimaFranja() + (solo ? 17 : 12)) * s, p);
+            p.setTextSize(9 * s);
+            p.setColor(medio);
+            if (!solo) cv.drawText(TextUtils.ellipsize(k.artista, p, cabe, TextUtils.TruncateAt.END).toString(), x, (esc.cimaFranja() + 22) * s, p);
+        }
         if (!esc.conBarras || f.estado.temps == null) return;
         p.setTextAlign(Paint.Align.CENTER);
         p.setTextSize(9 * s);
         p.setColor(medio);
-        for (int h = 0; h < 24; h += 6) cv.drawText(h + ":00", Math.max(esc.centroBarra(h), esc.margen + 8) * s, H - 5 * s, p);
+        for (int h = 0; h < 24; h += 6) cv.drawText(h + ":00", Math.max(esc.centroBarra(h), esc.margen + 8) * s, (esc.baseBarras() + 10) * s, p);
         p.setColor(claro);
         p.setTextSize(11 * s);
         float x = Math.max(esc.margen + 8, Math.min(esc.w - esc.margen - 8, esc.centroBarra(f.estado.hora))) * s;

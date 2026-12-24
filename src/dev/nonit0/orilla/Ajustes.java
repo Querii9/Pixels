@@ -49,8 +49,9 @@ public class Ajustes extends Activity {
     private final ExecutorService taller = Executors.newSingleThreadExecutor();
     private View[] paraBuscar;
     private ScrollView fondo;
-    private TextView aviso, versionT, solaB, miraB;
+    private TextView temaB, viajeB, aviso, musicaT, musicaB, trabaB, versionT, solaB, miraB;
     private int widgetId;
+    private boolean explica;
     private final Handler hilo = new Handler(Looper.getMainLooper());
     private int paso = 0;
     private final Runnable anima = new Runnable() {
@@ -123,6 +124,30 @@ public class Ajustes extends Activity {
             botones = new LinearLayout(this);
             botones.setOrientation(LinearLayout.VERTICAL);
             l.addView(botones, medida(6));
+
+            l.addView(Pixel.texto(this, Idioma.t("Fiestas y viajes", "Holidays and trips"), 24, Pixel.CLARO), medida(32));
+            l.addView(Pixel.texto(this, Idioma.t("En automático, Navidad sale en diciembre y el modo Japón en los sitios que estén allí.", "On automatic, Christmas shows in December and Japan mode in places over there."), 18, Pixel.SUAVE), medida(10));
+            temaB = Pixel.boton(this, "", false, v -> {
+                Tiempo.prefsTema(this).edit().putInt("modo", (Tiempo.prefsTema(this).getInt("modo", 0) + 1) % 4).commit();
+                cambiaTema();
+            });
+            l.addView(temaB, medida(14));
+            viajeB = Pixel.boton(this, "", false, v -> pideViaje());
+            l.addView(viajeB, medida(8));
+            pintaTema();
+
+            l.addView(Pixel.texto(this, Idioma.t("La música", "Music"), 24, Pixel.CLARO), medida(32));
+            musicaT = Pixel.texto(this, "", 18, Pixel.SUAVE);
+            l.addView(musicaT, medida(10));
+            musicaB = Pixel.boton(this, "", false, v -> abreAcceso());
+            l.addView(musicaB, medida(14));
+            // Desde Android 13, a las apps que no vienen de una tienda hay que levantarles antes un bloqueo
+            trabaB = Pixel.boton(this, Idioma.t("Android no me deja", "Android won't let me"), false, v -> {
+                explica = true;
+                musicaT.setText(Idioma.t("En la ficha de la app, toca los tres puntos de arriba, «Permitir ajustes restringidos», y vuelve a «Dar acceso».", "On the app info screen, tap the three dots at the top, “Allow restricted settings”, then come back to “Give access”."));
+                startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+            });
+            l.addView(trabaB, medida(8));
         }
 
         l.addView(Pixel.texto(this, Idioma.t("Versiones nuevas", "New versions"), 24, Pixel.CLARO), medida(32));
@@ -156,9 +181,53 @@ public class Ajustes extends Activity {
         Version.oyente = () -> pintaVersion("");
         Tarea.programaVersion(this);
         pintaVersion("");
+        pintaMusica();
     }
     @Override protected void onPause() { super.onPause(); hilo.removeCallbacks(anima); Version.oyente = null; }
     @Override protected void onDestroy() { super.onDestroy(); taller.shutdownNow(); }
+
+    // ---------- temas ----------
+    private void pintaTema() {
+        String[] n = {Idioma.t("automático", "automatic"), Idioma.t("ninguno", "none"), Idioma.t("Navidad", "Christmas"), Idioma.t("Japón", "Japan")};
+        temaB.setText(Idioma.t("Tema: ", "Theme: ") + n[Tiempo.prefsTema(this).getInt("modo", 0)]);
+        long v = Tiempo.prefsTema(this).getLong("viaje", -1);
+        viajeB.setText(v < 0 ? Idioma.t("Poner la fecha del viaje a Japón", "Set the date of your trip to Japan")
+            : Idioma.t("Viaje a Japón: ", "Trip to Japan: ") + java.time.LocalDate.ofEpochDay(v).format(java.time.format.DateTimeFormatter.ofPattern("d/M/yyyy")));
+    }
+    private void cambiaTema() {
+        pintaTema();
+        monta();
+        Context c = getApplicationContext();
+        new Thread(() -> Widget.pintaTodos(c)).start();
+    }
+    private void pideViaje() {
+        long v = Tiempo.prefsTema(this).getLong("viaje", -1);
+        java.time.LocalDate d = v < 0 ? java.time.LocalDate.now() : java.time.LocalDate.ofEpochDay(v);
+        android.app.DatePickerDialog q = new android.app.DatePickerDialog(this, (x, a, m, dia) -> {
+            Tiempo.prefsTema(this).edit().putLong("viaje", java.time.LocalDate.of(a, m + 1, dia).toEpochDay()).commit();
+            cambiaTema();
+        }, d.getYear(), d.getMonthValue() - 1, d.getDayOfMonth());
+        q.setButton(android.content.DialogInterface.BUTTON_NEUTRAL, Idioma.t("Quitar", "Remove"), (x, b) -> {
+            Tiempo.prefsTema(this).edit().remove("viaje").commit();
+            cambiaTema();
+        });
+        q.show();
+    }
+
+    // ---------- música ----------
+    private void pintaMusica() {
+        if (musicaT == null) return;
+        boolean si = Musica.permiso(this);
+        if (!si && explica) { explica = false; return; }     // se vuelve de la ficha: que siga a la vista cómo se hace
+        musicaT.setText(si ? Idioma.t("La música ya sale en el widget cuando suena algo.", "Music now shows on the widget when something is playing.")
+            : Idioma.t("Orilla puede enseñar lo que suena y llevar los botones. Para eso Android pide darle acceso a las notificaciones; Orilla no las lee, solo mira el reproductor.", "Orilla can show what is playing and give you the buttons. For that Android asks you to give it notification access; Orilla does not read them, it only looks at the player."));
+        musicaB.setText(si ? Idioma.t("Quitar el acceso", "Remove access") : Idioma.t("Dar acceso", "Give access"));
+        trabaB.setVisibility(!si && android.os.Build.VERSION.SDK_INT >= 33 ? View.VISIBLE : View.GONE);
+    }
+    private void abreAcceso() {
+        try { startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
+        catch (android.content.ActivityNotFoundException e) { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); }
+    }
 
     // ---------- versiones ----------
     private void pintaVersion(String nota) {
@@ -231,7 +300,8 @@ public class Ajustes extends Activity {
         otro.setText(caben ? Idioma.t("Añadir otro", "Add another") : Idioma.t("Ya tienes ", "You already have ") + Sitio.TOPE + Idioma.t(" sitios. Quita uno para añadir otro.", " places. Remove one to add another."));
         for (View v : paraBuscar) v.setVisibility(caben ? View.VISIBLE : View.GONE);
         if (botones == null) return;
-        widgetT.setText(Idioma.t("Toca el paisaje para abrir la app, una barra para ver esa hora y el triángulo para pasar el día entero.", "Tap the landscape to open the app, a bar to see that hour and the triangle to play the whole day.")
+        widgetT.setText(Idioma.t("Toca el paisaje para abrir la app, una barra para ver esa hora y el triángulo para pasar el día entero.", "Tap the sky to open the app, a bar to see that hour and the triangle to play the whole day.")
+            + Idioma.t(" La casa enciende y apaga sus luces, y en el lago hay peces.", " The house switches its lights on and off, and there are fish in the lake.")
             + (sitios.size() > 1 ? Idioma.t(" Puedes poner uno por cada sitio.", " You can add one for each place.") : Idioma.t(" Con más sitios puedes poner varios a la vez.", " With more places you can have several at once.")));
         botones.removeAllViews();
         for (int sitio : sitios) botones.addView(Pixel.boton(this, sitios.size() == 1 ? Idioma.t("Poner en la pantalla de inicio", "Add to home screen") : Idioma.t("Poner el de ", "Add the one for ") + Tiempo.lugar(this, sitio), false, v -> ponWidget(sitio)), medida(8));
@@ -293,7 +363,7 @@ public class Ajustes extends Activity {
         lista.removeAllViews();
         new Thread(() -> {
             try {
-                JSONArray r = new JSONObject(Tiempo.baja("https://geocoding-api.open-meteo.com/v1/search?count=6&language=" + Idioma.codigo() + "&name=" + Uri.encode(q))).optJSONArray("results");
+                JSONArray r = new JSONObject(Tiempo.baja("https://geocoding-api.open-meteo.com/v1/search?count=6&language=" + (Idioma.ca() ? "es" : Idioma.codigo()) + "&name=" + Uri.encode(q))).optJSONArray("results");
                 runOnUiThread(() -> resultados(r, q));
             } catch (Exception e) {
                 runOnUiThread(() -> aviso.setText(Idioma.t("No he podido buscar. Mira la conexión.", "Could not search. Check your connection.")));

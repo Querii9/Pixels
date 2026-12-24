@@ -28,11 +28,11 @@ public final class Cuadro {
         for (int j = 0; j < o.h; j++) for (int i = 0; i < o.w; i++) if (o.t[j * o.w + i] >= 0) pon(x + i, y + j, o.t[j * o.w + i]);
         return this;
     }
-    /** Dibuja filas de texto; cada carácter es un tono (0-5) y el punto es transparente. */
+    /** Dibuja filas de texto; cada carácter es un tono (0-5, los siguientes de la paleta ampliada, y de la A a la D los de los temas) y el punto es transparente. */
     Cuadro filas(int x, int y, boolean espejo, String... f) {
         for (int j = 0; j < f.length; j++) for (int i = 0; i < f[j].length(); i++) {
             char c = f[j].charAt(i);
-            if (c != '.') pon(x + (espejo ? f[j].length() - 1 - i : i), y + j, c - '0');
+            if (c != '.') pon(x + (espejo ? f[j].length() - 1 - i : i), y + j, c >= 'A' && c <= 'D' ? Escena.ROSA + c - 'A' : c - '0');
         }
         return this;
     }

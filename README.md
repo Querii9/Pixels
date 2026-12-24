@@ -16,6 +16,12 @@ Versión de [Orilla](https://github.com/Nonit0/orilla), de Nonit0, con música, 
 
 ![Dotonbori con distinta luz](osaka.png)
 
+## En Windows
+
+`windows/` lleva el mismo paisaje al escritorio. Es una ventana sin bordes que se queda detrás de las demás: se mueve arrastrando el cielo, se estira por los bordes y el menú sale con el botón derecho. Al pasar por las barras se ve esa hora. La música sale de los controles multimedia de Windows, sin permisos ni claves.
+
+Los dibujos no están repetidos: `windows/pasa.py` pasa `Escena.java` y compañía a C# al compilar. El `.exe` sale en Actions, «Windows», `OrillaPlus-windows`, y `windows/prueba.ps1` lo prueba allí con el ratón.
+
 ## Dos APK
 
 - **`orilla.apk`**, el normal: se instala desde el móvil. Lleva los botones de la música, pero no sabe qué canción suena.

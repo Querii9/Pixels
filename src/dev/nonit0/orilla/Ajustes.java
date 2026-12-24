@@ -128,7 +128,7 @@ public class Ajustes extends Activity {
             l.addView(Pixel.texto(this, Idioma.t("Fiestas y viajes", "Holidays and trips"), 24, Pixel.CLARO), medida(32));
             l.addView(Pixel.texto(this, Idioma.t("En automático, Navidad sale en diciembre y el modo Japón en los sitios que estén allí.", "On automatic, Christmas shows in December and Japan mode in places over there."), 18, Pixel.SUAVE), medida(10));
             temaB = Pixel.boton(this, "", false, v -> {
-                Tiempo.prefsTema(this).edit().putInt("modo", (Tiempo.prefsTema(this).getInt("modo", 0) + 1) % 4).commit();
+                Tiempo.prefsTema(this).edit().putInt("modo", (Tiempo.prefsTema(this).getInt("modo", 0) + 1) % 5).commit();
                 cambiaTema();
             });
             l.addView(temaB, medida(14));
@@ -198,7 +198,7 @@ public class Ajustes extends Activity {
 
     // ---------- temas ----------
     private void pintaTema() {
-        String[] n = {Idioma.t("automático", "automatic"), Idioma.t("ninguno", "none"), Idioma.t("Navidad", "Christmas"), Idioma.t("Japón", "Japan")};
+        String[] n = {Idioma.t("automático", "automatic"), Idioma.t("ninguno", "none"), Idioma.t("Navidad", "Christmas"), Idioma.t("Japón", "Japan"), "Caldes de Montbui"};
         temaB.setText(Idioma.t("Tema: ", "Theme: ") + n[Tiempo.prefsTema(this).getInt("modo", 0)]);
         long v = Tiempo.prefsTema(this).getLong("viaje", -1);
         viajeB.setText(v < 0 ? Idioma.t("Poner la fecha del viaje a Japón", "Set the date of your trip to Japan")

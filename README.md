@@ -6,9 +6,12 @@ Versión de [Orilla](https://github.com/Nonit0/orilla), de Nonit0, con música, 
 - **Casa:** al tocarla enciende o apaga las luces. A las seis horas vuelven a ir solas.
 - **Lago:** al tocarlo salta un pez.
 - **Temas:** Navidad y Japón (el Fuji, el canal de Dotonbori, donde pasa el barco al tocarlo, y el cruce de Shibuya desde un ventanal, donde pasan los coches), solos según la fecha y el sitio o a mano, y cuenta atrás para el viaje. Los dibujos están en `Tema.java` y `Escena.java`.
+- **Caldes de Montbui:** la plaza de la Font del Lleó, con Santa Maria y las termas. En diciembre hay feria, y al tocarla pasa el trenecito. La noche de Reyes hay cabalgata; en el lago, tres barcas.
 - **Catalán:** sale por defecto; se cambia en «Sitios y ajustes», «Idioma». Los textos están en `Catalan.java`.
 
 ![El widget con música](musica.png)
+
+![Caldes de Montbui](caldes.png)
 
 ![Navidad y Japón](temas.png)
 

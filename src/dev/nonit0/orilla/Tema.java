@@ -2,15 +2,18 @@ package dev.nonit0.orilla;
 
 /** Fiestas y viajes: qué tema toca y los dibujos que añade al paisaje. Java puro, como Escena. */
 public final class Tema {
-    public static final int NINGUNO = 0, NAVIDAD = 1, JAPON = 2, TOKIO = 3, OSAKA = 4;
-    public static boolean japones(int t) { return t >= JAPON; }
+    public static final int NINGUNO = 0, NAVIDAD = 1, JAPON = 2, TOKIO = 3, OSAKA = 4, CALDES = 5;
+    public static boolean japones(int t) { return t >= JAPON && t <= OSAKA; }
 
     /** El que toca solo: en Japón, el de allí; en casa, el de la fecha. Mes de 1 a 12. */
     public static int solo(double lat, double lon, int mes, int dia) {
         int j = japon(lat, lon);
         if (j != NINGUNO) return j;
-        return mes == 12 || mes == 1 && dia <= 6 ? NAVIDAD : NINGUNO;
+        if (cerca(lat, lon, 41.63, 2.165, .04)) return CALDES;
+        return navidad(mes, dia) ? NAVIDAD : NINGUNO;
     }
+    public static boolean navidad(int mes, int dia) { return mes == 12 || mes == 1 && dia <= 6; }
+    public static boolean reyes(int mes, int dia) { return mes == 1 && dia == 5; }
     /** A ojo, por cajas; la primera deja fuera Corea. */
     static int japon(double lat, double lon) {
         if (cerca(lat, lon, 35.68, 139.7, .5)) return TOKIO;

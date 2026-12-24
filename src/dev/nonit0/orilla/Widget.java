@@ -106,7 +106,7 @@ public class Widget extends AppWidgetProvider {
             zona(v, R.id.zcasa, h.esc, col, fila, casa - 6, h.esc.horizonte - 26, casa + 36, h.esc.horizonte + 6);
             v.setOnClickPendingIntent(R.id.casa, toque(c, s, Toque.CASA));
             v.setContentDescription(R.id.casa, f.estado.encendida() ? Idioma.t("Apagar las luces de la casa", "Turn off the house lights") : Idioma.t("Encender las luces de la casa", "Turn on the house lights"));
-            v.setContentDescription(R.id.lago, f.estado.tema == Tema.TOKIO ? Idioma.t("La calle", "The street") : f.estado.tema == Tema.OSAKA ? Idioma.t("El canal", "The canal") : Idioma.t("El lago", "The lake"));
+            v.setContentDescription(R.id.lago, f.estado.tema == Tema.TOKIO ? Idioma.t("La calle", "The street") : f.estado.tema == Tema.OSAKA ? Idioma.t("El canal", "The canal") : f.estado.tema == Tema.CALDES ? Idioma.t("La plaza", "The square") : Idioma.t("El lago", "The lake"));
             v.setViewVisibility(R.id.musica, franja > 0 ? View.VISIBLE : View.GONE);
             if (franja > 0) {
                 Escena.Cancion k = f.estado.cancion;

@@ -152,8 +152,10 @@ sealed class Meteo
         e.tema = a.Tema switch
         {
             Ajustes.TEMA_NO => Tema.NINGUNO, Ajustes.TEMA_NAVIDAD => Tema.NAVIDAD, Ajustes.TEMA_JAPON => Tema.JAPON,
-            Ajustes.TEMA_TOKIO => Tema.TOKIO, Ajustes.TEMA_OSAKA => Tema.OSAKA, _ => Tema.solo(lat, lon, hoy.Month, hoy.Day)
+            Ajustes.TEMA_TOKIO => Tema.TOKIO, Ajustes.TEMA_OSAKA => Tema.OSAKA, Ajustes.TEMA_CALDES => Tema.CALDES, _ => Tema.solo(lat, lon, hoy.Month, hoy.Day)
         };
+        e.navidad = a.Tema != Ajustes.TEMA_NO && Tema.navidad(hoy.Month, hoy.Day);
+        e.reyes = a.Tema != Ajustes.TEMA_NO && Tema.reyes(hoy.Month, hoy.Day);
         if (a.Viaje is DateTime v && aqui == Tema.NINGUNO && a.Tema != Ajustes.TEMA_NO)
         {
             int faltan = (v.Date - hoy).Days;

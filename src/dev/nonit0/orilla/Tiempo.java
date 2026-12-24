@@ -186,14 +186,16 @@ final class Tiempo {
     }
 
     // ---------- temas ----------
-    /** Forma de elegir el tema: solo, ninguno, Navidad o Japón. */
-    static final int TEMA_SOLO = 0, TEMA_NO = 1, TEMA_NAVIDAD = 2, TEMA_JAPON = 3;
+    /** Forma de elegir el tema: solo, ninguno, Navidad, Japón o Caldes. */
+    static final int TEMA_SOLO = 0, TEMA_NO = 1, TEMA_NAVIDAD = 2, TEMA_JAPON = 3, TEMA_CALDES = 4;
     static SharedPreferences prefsTema(Context c) { return c.getSharedPreferences("temas", Context.MODE_PRIVATE); }
     private static void ponTema(Context c, Escena.Estado e, Datos o, long ahora) {
         int modo = prefsTema(c).getInt("modo", TEMA_SOLO), aqui = Tema.japon(o.lat, o.lon);
         java.time.LocalDate hoy = java.time.Instant.ofEpochMilli(ahora).atZone(o.zona.toZoneId()).toLocalDate();
         e.tema = modo == TEMA_NO ? Tema.NINGUNO : modo == TEMA_NAVIDAD ? Tema.NAVIDAD : modo == TEMA_JAPON ? (aqui == Tema.NINGUNO ? Tema.JAPON : aqui)
-            : Tema.solo(o.lat, o.lon, hoy.getMonthValue(), hoy.getDayOfMonth());
+            : modo == TEMA_CALDES ? Tema.CALDES : Tema.solo(o.lat, o.lon, hoy.getMonthValue(), hoy.getDayOfMonth());
+        e.navidad = modo != TEMA_NO && Tema.navidad(hoy.getMonthValue(), hoy.getDayOfMonth());
+        e.reyes = modo != TEMA_NO && Tema.reyes(hoy.getMonthValue(), hoy.getDayOfMonth());
         long viaje = prefsTema(c).getLong("viaje", -1), faltan = viaje - hoy.toEpochDay();
         e.faltan = viaje >= 0 && faltan >= 0 && faltan <= 99 && aqui == Tema.NINGUNO && modo != TEMA_NO ? (int) faltan : -1;
     }

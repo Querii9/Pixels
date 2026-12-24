@@ -13,7 +13,7 @@ sealed class Lugar
 /// <summary>Lo que se recuerda entre arranques, en %APPDATA%\OrillaPlus.</summary>
 sealed class Ajustes
 {
-    public const int TEMA_SOLO = 0, TEMA_NO = 1, TEMA_NAVIDAD = 2, TEMA_JAPON = 3, TEMA_TOKIO = 4, TEMA_OSAKA = 5;
+    public const int TEMA_SOLO = 0, TEMA_NO = 1, TEMA_NAVIDAD = 2, TEMA_JAPON = 3, TEMA_TOKIO = 4, TEMA_OSAKA = 5, TEMA_CALDES = 6;
 
     public List<Lugar> Lugares { get; set; } = new();
     public int Visto { get; set; }

@@ -65,7 +65,7 @@ static class Programa
         if (a.Lugares.Count > 1) Pon(m.Items, Idioma.t("Quitar «", "Remove “") + a.Actual.Nombre + Idioma.t("»", "”"), false, () => { a.Lugares.Remove(a.Actual); a.Visto = 0; a.Guarda(); ventana.Actualiza(); });
         m.Items.Add(new ToolStripSeparator());
         var tema = Grupo(m, Idioma.t("Tema", "Theme"));
-        string[] temas = [Idioma.t("Automático", "Automatic"), Idioma.t("Ninguno", "None"), Idioma.t("Navidad", "Christmas"), Idioma.t("Japón (Fuji)", "Japan (Fuji)"), Idioma.t("Tokio (Shibuya)", "Tokyo (Shibuya)"), Idioma.t("Osaka (Dotonbori)", "Osaka (Dotonbori)")];
+        string[] temas = [Idioma.t("Automático", "Automatic"), Idioma.t("Ninguno", "None"), Idioma.t("Navidad", "Christmas"), Idioma.t("Japón (Fuji)", "Japan (Fuji)"), Idioma.t("Tokio (Shibuya)", "Tokyo (Shibuya)"), Idioma.t("Osaka (Dotonbori)", "Osaka (Dotonbori)"), "Caldes de Montbui"];
         for (int i = 0; i < temas.Length; i++) { int k = i; Pon(tema.DropDownItems, temas[i], a.Tema == i, () => Cambia(() => a.Tema = k)); }
         Pon(m.Items, Idioma.t("Fecha del viaje a Japón…", "Date of your trip to Japan…"), a.Viaje != null, () => { var d = a.Viaje; if (Dialogos.Viaje(ref d)) Cambia(() => a.Viaje = d); });
         var mide = Grupo(m, Idioma.t("Tamaño", "Size"));

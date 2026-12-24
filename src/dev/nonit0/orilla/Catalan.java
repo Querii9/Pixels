@@ -221,6 +221,7 @@ final class Catalan {
         p("Encender las luces de la casa", "Encén els llums de la casa");
         p("El lago", "El llac");
         p("La calle", "El carrer");
+        p("La plaza", "La plaça");
         p("El canal", "El canal");
         p("Canción anterior", "Cançó anterior");
         p("Canción siguiente", "Cançó següent");

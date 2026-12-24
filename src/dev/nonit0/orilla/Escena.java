@@ -11,7 +11,7 @@ public final class Escena {
     public static final int FOTOGRAMAS = 4;
 
     /** De qué está hecho cada píxel: cada materia tiene sus propios 6 tonos. */
-    static final int CIELO = 0, ROCA = 1, BOSQUE = 2, AGUA = 3, CASA = 4, SUELO = 5, LACA = 6, JADE = 7;
+    static final int CIELO = 0, ROCA = 1, BOSQUE = 2, AGUA = 3, CASA = 4, SUELO = 5, LACA = 6, JADE = 7, PIEDRA = 8;
     static final int[][] MATERIAS = {
         null,
         {0x1f1a33, 0x3b3557, 0x5f5a80, 0x8d8aa6, 0xbdbccb, 0xfbf6e6},
@@ -21,6 +21,7 @@ public final class Escena {
         null,
         {0x2a0c14, 0x641a22, 0xa82a2a, 0xd8402f, 0xf0784a, 0xffe0b0},
         {0x0c2022, 0x17403c, 0x2a6a5c, 0x4f9a84, 0x9ad0b4, 0xf0ffe0},
+        {0x1e1722, 0x4c3a3c, 0x806452, 0xb39478, 0xdfc8a4, 0xfff2d6},
     };
     /** Tonos fijos que se suman a los 6 de la paleta: los usan los dibujos, los textos y las barras. */
     static final int SOL = 6, LLUEVE = 7, GATO = 8, GATO2 = 9, HOJA = 10, ROJO = 11, ROJO2 = 12, PANEL = 13, NUBE = 14, NUBE2 = 15, NUBE3 = 16, ROSA = 17, CIAN = 18, MADERA = 19, MADERA2 = 20;
@@ -108,6 +109,8 @@ public final class Escena {
         public float pezX;
         /** Uno de los de Tema. */
         public int tema;
+        /** La feria de Navidad en la plaza de Caldes, y la noche de Reyes allí o en el lago. */
+        public boolean navidad, reyes;
         /** Días que faltan para el viaje, o -1. */
         public int faltan = -1;
         boolean suena() { return cancion != null && cancion.suena; }
@@ -223,6 +226,7 @@ public final class Escena {
         if (e.faltan >= 0) avion(n);
         if (e.tema == Tema.TOKIO) cruce(n);
         else if (e.tema == Tema.OSAKA) canal(n);
+        else if (e.tema == Tema.CALDES) plaza(n);
         else lago(n);
         de = CIELO;
         if (e.cielo == NIEBLA) bruma();
@@ -253,6 +257,7 @@ public final class Escena {
         if (Tema.japones(e.tema)) torii(n);
         de = CASA; barca();
         if (e.suena()) guitarra(n);
+        if (e.reyes) barcasReyes(n);
         if (e.pez > 0) pez();
         de = SUELO; primerPlano();
     }
@@ -1015,6 +1020,386 @@ public final class Escena {
         de = CIELO;
         for (int l = -1; l <= 1; l += 2) for (int j = 0; j < 5; j++) if (y + j < suelo - 1) { fija(cx + l * (an + j), y + j, 0); pon(cx + l * (an + j), y + j, noche ? 3 : 4.8f); }
         if (e.suena() && e.pez == 0) { pega(Dibujo.guitarrista(n), cx - 5, y - al - 9); notas(cx + 3, y - al - 9, n); }
+    }
+
+    // ---------- Reyes ----------
+    private static final int[] CAPAS = {ROJO, HOJA, LLUEVE};
+    /** Un rey de lado, con corona y capa; mira a la izquierda. (x, y) son los pies. */
+    private void rey(int x, int y, int i) {
+        for (int j = 0; j < 5; j++) for (int q = 0; q < 3 + j / 3; q++) fija(x + q, y - 4 + j, q == 0 ? NUBE : CAPAS[i]);
+        de = CASA;
+        for (int q = 0; q < 3; q++) for (int j = 0; j < 2; j++) { fija(x + q, y - 6 + j, 0); pon(x + q, y - 6 + j, i == 2 ? 1 : 4.4f); }
+        if (i < 2) fija(x, y - 5, i == 0 ? NUBE : GATO2);
+        for (int q = 0; q < 3; q++) fija(x + q, y - 7, SOL);
+        fija(x, y - 8, SOL); fija(x + 2, y - 8, SOL);
+    }
+    /** Tres barcas con farol cruzan el lago. */
+    private void barcasReyes(int n) {
+        for (int i = 0; i < 3; i++) {
+            int x = Math.round(w * (.13f + i * .135f)), y = horizonte + Math.round((suelo - horizonte) * (.40f + .13f * i)) + ((n + i) % 4 < 2 ? 0 : 1);
+            rey(x + 7, y - 2, i);
+            de = CASA;
+            for (int j = 0; j < 3; j++) for (int q = j; q < 17 - j; q++) { fija(x + q, y - 2 + j, 0); pon(x + q, y - 2 + j, j == 0 ? 3.4f : 1.4f); }
+            for (int j = 0; j < 7; j++) { fija(x + 1, y - 3 - j, 0); pon(x + 1, y - 3 - j, .8f); }
+            for (int j = 0; j < 3; j++) for (int q = 0; q < 2; q++) fija(x + q - 1, y - 9 + j, j == 1 && (n + i) % 4 != 3 ? NUBE : SOL);
+            for (int q = 13; q < 16; q++) for (int j = 0; j < 3; j++) fija(x + q, y - 5 + j, q == 14 || j == 1 ? SOL : CAPAS[(i + 1) % 3]);     // un regalo
+            for (int j = 2; j < 14 && y + j < suelo; j++) if (azar(j + n * 3, i + 401) > .3f + j * .03f) for (int q = 0; q < 2; q++) fija(x - 1 + q + (int) (azar(j, n + i) * 3) - 1, y + j, SOL);
+        }
+    }
+
+    // ---------- Caldes de Montbui: la plaza de la Font del Lleó ----------
+    void plaza(int n) {
+        boolean on = e.encendida();
+        float z = Math.min(1.25f, horizonte / 104f);
+        turones(z);
+        iglesia(z, on);
+        int fin = Math.round(w * .745f), i = 0;
+        // Anchos, altos, material y tono de cada casa, a partir de las de la plaza
+        float[][] casas = {{21, 37, PIEDRA, 4.2f}, {17, 43, CASA, 3.7f}, {24, 48, CASA, 2.75f}, {15, 36, PIEDRA, 4.7f}, {17, 40, CASA, 4.2f}, {21, 31, PIEDRA, 4.5f}, {31, 41, CASA, 2.9f}};     // en la última, de color tierra, se apoya la fuente
+        for (int x = 0; x < fin; i++) {
+            float[] c = casas[i % casas.length];
+            int an = Math.min(Math.round(c[0] * z), fin - x);
+            if (fin - x - an < 9) an = fin - x;
+            casaPlaza(x, an, Math.round(c[1] * z), (int) c[2], c[3], i, on);
+            x += an;
+        }
+        termas(fin, z, on, n);
+        adoquines(n, on);
+        if (e.navidad) bombillas(n, z, on);
+        fuente(n);
+        if (e.navidad) feria(n, z, on);
+        paseantes(n);
+        if (e.reyes) cabalgata(n);
+        if (e.pez > 0) { if (e.navidad) trenecito(n); else palomas(); }
+        if (e.suena()) { int x = Math.round(w * .50f), y = pisa(.40f); pega(Dibujo.guitarrista(n), x, y - 9); notas(x + 8, y - 9, n); }
+        de = SUELO;
+        for (int y = suelo - 2; y < h; y++) for (int x = 0; x < w; x++) { fija(x, y, 0); pon(x, y, y < suelo ? (y == suelo - 2 ? (noche ? 1.6f : 2.4f) : .9f) : 0); }
+    }
+    /** Fila de la plaza a una profundidad: 0 al pie de las casas, 1 delante. */
+    private int pisa(float f) { return horizonte + Math.round((suelo - 3 - horizonte) * f); }
+
+    private void turones(float z) {
+        for (int c = 0; c < 2; c++) for (int x = 0; x < w; x++) {
+            float q = x / (float) w;
+            int a = Math.round(z * (c == 0 ? 37 + 17 * (float) Math.sin(q * 4.2f + 1.1f) + ruido(q * 13, 21) * 9 : 27 + 11 * (float) Math.sin(q * 5.3f + 3.4f) + ruido(q * 24, 22) * 6));
+            de = c == 0 ? ROCA : BOSQUE;
+            for (int y = horizonte - a; y <= horizonte; y++) {
+                float v = c == 0 ? (noche ? 1 : cerrado ? 2.2f : 2.6f) : (noche ? .8f : 1.7f) + (fbm(x / 3f, y / 2f) - .5f) * 1.3f;
+                pon(x, y, v);
+                // Casas sueltas por la ladera
+                if (c == 1 && y > horizonte - a + 3 && azar(x / 2, y / 2) > .9f) { de = PIEDRA; pon(x, y, noche ? 1.6f : 4.6f); if (noche && azar(x, y) > .6f) fija(x, y, SOL); de = BOSQUE; }
+            }
+        }
+    }
+
+    /** Santa Maria: la nave asoma por detrás de las casas y el campanario acaba en una aguja de hierro. */
+    private void iglesia(float z, boolean on) {
+        int cx = Math.round(w * .475f), b = horizonte, alto = Math.round(66 * z);
+        float luz = noche ? (on ? 3.7f : 1.4f) : cerrado ? 3 : 3.6f;     // de noche la iluminan
+        int nave = Math.round(47 * z), tx = Math.round(23 * z);
+        for (int x = 3; x < tx + 6; x++) {
+            int cae = x > tx ? (x - tx) * 2 : 0;
+            for (int y = b - nave + cae; y < b; y++) {
+                boolean teja = y < b - nave + cae + 6;
+                de = teja ? CASA : PIEDRA;
+                pon(cx + x, y, teja ? (noche ? 1.4f : 2.5f) + (x % 2 == 0 ? .4f : 0) : luz - .9f - (x % 6 == 0 ? .7f : 0));
+            }
+        }
+        int m = Math.max(4, Math.round(5 * z));
+        de = PIEDRA;
+        for (int y = b - alto; y < b; y++) for (int x = -m; x <= m; x++) {
+            float v = luz - (x > m - 3 ? 1.1f : 0) + (azar(x + 50, y) - .5f) * .7f;
+            if ((y - b + alto) % 17 == 16) v += .5f;                                             // cornisas
+            int f = y - b + alto;
+            if (Math.abs(x) == 2 && f > 4 && f < 15 || Math.abs(x) == 2 && f > 20 && f < 28) v = .5f;     // ventanales
+            pon(cx + x, y, v);
+        }
+        rect(cx - m - 1, b - alto - 1, 2 * m + 3, 2, luz + .5f);
+        for (int x = -m - 1; x <= m + 1; x += 2) pon(cx + x, b - alto - 2, luz);
+        for (int l = -1; l <= 1; l += 2) rect(cx + l * (m + 1), b - alto - 5, 1, 4, luz - .3f);
+        de = ROCA;
+        float hierro = noche ? 1.9f : .8f;
+        for (int j = 0; j < 14; j++) {
+            float an = 3.4f * (float) Math.pow(1 - j / 14f, 1.5);
+            for (int l = -1; l <= 1; l += 2) pon(cx + Math.round(l * an), b - alto - 3 - j, hierro);
+            if (j % 4 == 2) for (int x = -Math.round(an); x <= an; x++) pon(cx + x, b - alto - 3 - j, hierro);
+        }
+    }
+
+    private void casaPlaza(int x0, int an, int alto, int materia, float tono, int i, boolean on) {
+        int cima = horizonte - alto, col = 5, cols = Math.max(1, (an - 3) / col), sobra = (an - cols * col + 2) / 2;
+        boolean porche = i % 8 == 5;     // la de los arcos arriba
+        for (int y = cima; y <= horizonte; y++) for (int x = x0; x < x0 + an; x++) {
+            int f = y - cima, abajo = horizonte - y;
+            float v = noche ? tono * .42f : cerrado ? tono - .7f : tono;
+            if (on && noche) v += (e.navidad ? 2.1f : 1.4f) * (float) Math.exp(-abajo / 16f);     // la luz de la plaza sube por las paredes
+            if (x == x0 + an - 1) v -= .7f;
+            de = materia;
+            if (f < 2) { de = CASA; v = noche ? 1.3f : f == 0 ? 2.9f : 1.9f; }
+            fija(x, y, 0);
+            pon(x, y, v);
+        }
+        de = CASA;
+        pon(x0 - 1, cima + 1, noche ? 1 : 1.6f);
+        int pisos = (alto - 13) / 9;
+        for (int p = 0; p < pisos; p++) for (int c = 0; c < cols; c++) {
+            int x = x0 + sobra + c * col, y = cima + 5 + p * 9;
+            boolean luz = on && (noche || cerrado || e.momento == OCASO) && azar(i * 7 + c, p + 411) > (noche ? .42f : .7f), arco = porche && p == 0;
+            int ancho = arco ? 3 : 2;
+            for (int j = 0; j < 5; j++) for (int q = 0; q < ancho; q++) {
+                if (arco && j == 0 && q != 1) continue;
+                de = AGUA; pon(x + q, y + j, noche ? .5f : 1.3f);
+                if (luz) fija(x + q, y + j, j == 0 ? GATO : SOL);
+            }
+            if (!arco) {     // balcón
+                de = ROCA;
+                for (int q = -1; q <= 2; q++) pon(x + q, y + 5, noche ? .4f : 1);
+                if (azar(i + c, p + 412) > .5f && !luz) for (int j = 0; j < 4; j++) { de = BOSQUE; pon(x, y + j, noche ? .8f : 1.9f); }     // porticón
+            }
+        }
+        for (int c = 0; c < Math.max(1, an / 9); c++) {     // tiendas y portales
+            int x = x0 + 2 + c * 9, ancho = Math.min(6, x0 + an - x - 2);
+            for (int j = 0; j < 7; j++) for (int q = 0; q < ancho; q++) {
+                de = CASA; pon(x + q, horizonte - j, .5f);
+                if (on && azar(i, c + 413) > .35f) fija(x + q, horizonte - j, j == 6 ? NEONS[(i + c) % 4] : q % 3 == 2 ? GATO : SOL);
+            }
+        }
+    }
+    private static final int[] NEONS = {ROJO, HOJA, GATO2, LLUEVE};
+
+    /** Las termas romanas: piedra roja, tres arcos y tejado bajo. */
+    private void termas(int x0, float z, boolean on, int n) {
+        int alto = Math.round(23 * z), teja = Math.max(3, Math.round(6 * z)), hueco = Math.max(9, Math.round((w - x0 - 4) / 3f));
+        for (int y = horizonte - alto; y <= horizonte + 1; y++) for (int x = x0; x < w; x++) {
+            int f = y - horizonte + alto;
+            de = CASA;
+            if (f < teja) { if (x < x0 + (teja - f) / 2) continue; pon(x, y, (noche ? 1.3f : 2.7f) + (x % 3 == 0 ? .7f : 0)); fija(x, y, 0); continue; }
+            boolean junta = f % 4 == 3 || (x + f / 4 * 3) % 7 == 0;
+            de = LACA;
+            pon(x, y, (noche ? (on ? 1.7f : .9f) : cerrado ? 1.7f : 2.1f) - (junta ? .55f : 0) + (azar(x / 3, y / 3) - .5f) * .4f);
+            fija(x, y, 0);
+            float cx = x0 + 4 + ((x - x0 - 4) / hueco + .5f) * hueco - .5f, r = hueco * .36f, dx = x - cx, pie = horizonte + 1 - (alto - teja) * .42f, dy = y - pie;
+            if (x > x0 + 3 && Math.abs(dx) <= r && (dy >= 0 || dx * dx + dy * dy <= r * r)) {
+                pon(x, y, .3f);
+                if (on) fija(x, y, dy > 4 || Math.abs(dx) > r - 1.2f ? GATO2 : azar(x, y) > .5f ? GATO : SOL);
+            } else if (dx * dx + dy * dy <= (r + 1.6f) * (r + 1.6f) && dy < 0) pon(x, y, noche ? 2.3f : 3.3f);
+        }
+        vapor(x0 + (w - x0) / 2, horizonte - alto, n, 4, e.grados < 12 ? 30 : 19);
+    }
+    /** El agua sale a 74 grados: humea todo el año, y más cuando hace frío. */
+    private void vapor(int x, int y, int n, int cuanto, int alto) {
+        for (int i = 0; i < cuanto; i++) {     // bocanadas que suben, crecen y se deshacen; cuatro fotogramas y vuelve a empezar
+            float q = (i + n / 4f) / cuanto, r = 1.4f + 4.2f * q;
+            float cx = x + (float) Math.sin(q * 6 + x) * 3 * q + q * 5, cy = y - q * alto;
+            for (int j = -6; j <= 6; j++) for (int k = -6; k <= 6; k++) {
+                int xx = Math.round(cx) + k, yy = Math.round(cy) + j;
+                float d = (k * k + j * j) / (r * r);
+                if (d > 1 || xx < 0 || yy < 0 || xx >= w || azar(xx + n, yy) > (1.35f - q) * (1.2f - d * .6f)) continue;
+                de = CIELO; fija(xx, yy, 0); pon(xx, yy, noche ? 3.1f - q : 4.9f - q * .7f);
+            }
+        }
+    }
+
+    private void adoquines(int n, boolean on) {
+        for (int y = horizonte + 1; y < h; y++) {
+            float f = (y - horizonte) / (float) (suelo - horizonte);
+            int alto = f < .35f ? 2 : 3, fila = (y - horizonte) / alto;
+            for (int x = 0; x < w; x++) {
+                float an = 3 + 5 * f;
+                int c = (int) Math.floor((x - w * .5f) / an + (fila % 2) * .5f);
+                float v = (noche ? 1.35f : cerrado ? 2.9f : 3.5f) + (azar(c, fila) - .5f) * .8f - ((y - horizonte) % alto == 0 ? .35f : 0);
+                if (e.cielo == NIEVE) v = 4.6f - ((y - horizonte) % alto == 0 ? .3f : 0);
+                if (noche && on) {
+                    float dx = (x / (float) w - (e.navidad ? .24f : .5f)) * 2.6f, dy = f - .42f;
+                    if (e.navidad) { float dd = (x / (float) w - .8f) * 3.4f; v += 1.3f * (float) Math.exp(-(dd * dd + f * f * 5)); }
+                    v += (e.navidad ? 2.3f : 1.1f) * (float) Math.exp(-(dx * dx + dy * dy) * 1.7f) + (e.navidad ? .9f * (float) Math.exp(-f * 6) : 0);
+                }
+                // Bajo las luces, los adoquines se doran
+                de = noche && on && v > 1.9f + azar(x, y) * 1.1f ? CASA : PIEDRA;
+                fija(x, y, 0); pon(x, y, v);
+            }
+        }
+    }
+
+    /**
+     * La Font del Lleó: el león tumbado sobre la cornisa, el escudo entre volutas, las dos columnas con el caño
+     * en medio, los jarrones a los lados y los muros curvos que bajan hasta la calle.
+     */
+    private void fuente(int n) {
+        int x = Math.round(w * .665f), y = pisa(.32f);
+        float v = noche ? 2.6f : cerrado ? 3 : 3.3f;
+        de = PIEDRA;
+        for (int l = -1; l <= 1; l += 2) {
+            for (int k = 0; k < 10; k++) {                                   // muros curvos
+                int xx = x + l * (10 + k), cima = y - 13 + Math.round(k * k * .13f);
+                liso(xx, cima, 1, y - cima + 1, v - (l > 0 ? .9f : .35f));
+                liso(xx, cima, 1, 2, v + .9f);
+                if (k % 4 == 3) liso(xx, cima + 5, 1, 1, v - 1.2f);
+            }
+            int j = x + l * 15 - 2;                                          // jarrones
+            liso(j - 1, y - 12, 6, 2, v + .5f);
+            liso(j, y - 14, 1, 2, v - .6f); liso(j + 3, y - 14, 1, 2, v - .6f); liso(j + 1, y - 14, 2, 2, v - .2f);
+            liso(j, y - 18, 4, 4, v + .2f); liso(j + 3, y - 18, 1, 4, v - .9f); liso(j + 1, y - 20, 2, 2, v); liso(j, y - 21, 4, 1, v + .7f);
+        }
+        liso(x - 10, y - 21, 21, 22, v);                                     // el cuerpo
+        liso(x - 10, y - 21, 21, 1, v + .9f);
+        liso(x + 8, y - 20, 3, 20, v - .7f);
+        liso(x - 6, y - 28, 13, 7, v - .1f);
+        for (int l = -1; l <= 1; l += 2) {                                   // volutas
+            liso(x + l * 8 - 2, y - 26, 5, 5, v + .4f);
+            liso(x + l * 8 - 1, y - 25, 3, 3, v - 1.1f); liso(x + l * 8, y - 24, 1, 1, v + .9f);
+        }
+        liso(x - 2, y - 26, 5, 6, v - 1.2f); liso(x - 1, y - 25, 3, 4, v + 1); liso(x, y - 25, 1, 4, v - .4f); liso(x - 1, y - 27, 3, 1, v + 1);     // escudo
+        liso(x - 7, y - 17, 15, 17, .3f);                                    // el hueco
+        de = CASA; liso(x - 3, y - 16, 7, 9, noche ? 1.3f : 1.9f);
+        de = PIEDRA;
+        for (int l = -1; l <= 1; l += 2) {                                   // columnas: claras arriba, gastadas abajo
+            int c = x + l * 5 - 1;
+            liso(c - 1, y - 17, 5, 1, v + .9f);
+            liso(c, y - 16, 3, 9, v + .7f); liso(c + 1, y - 16, 1, 9, v - .2f);
+            liso(c, y - 7, 3, 6, v - 1); liso(c - 1, y - 1, 5, 1, v - .6f);
+        }
+        liso(x - 1, y - 8, 3, 2, v - .7f);                                   // el caño y el agua
+        for (int j = 0; j < 5; j++) fija(x, y - 6 + j, (j + 3 * n) % 4 == 0 ? NUBE : LLUEVE);
+        for (int i = -2; i <= 2; i++) fija(x + i, y - 1, (i + n) % 3 == 0 ? NUBE : LLUEVE);
+        liso(x - 8, y - 30, 17, 2, v + 1);                                   // cornisa
+        for (int i = -7; i <= 7; i++) liso(x + i, y - 28, 1, 1, i % 2 == 0 ? v - 1.1f : v);
+        // El león mira al frente, con el cuerpo hacia la derecha
+        String[] leon = {"..2332...........", ".233332..........", ".3355332.........", "23055032.........", "23355332.........", ".23443233443.....", ".2233234444444...", "..32233444444443.", ".4443234443344444", "44442.33443..3444"};
+        for (int paso = 0; paso < 2; paso++) for (int j = 0; j < leon.length; j++) for (int i = 0; i < leon[j].length(); i++) {
+            char c = leon[j].charAt(i);
+            if (c == '.') continue;
+            if (paso == 0) liso(x - 9 + i, y - 41 + j, 3, 2, .3f);           // contorno
+            else liso(x - 8 + i, y - 40 + j, 1, 1, c == '0' ? .3f : Math.min(5, v + (c - '4') * .95f + .9f));
+        }
+        vapor(x, y - 2, n, 2, 11);
+    }
+    /** Un rectángulo que tapa también los colores fijos de debajo. */
+    private void liso(int x, int y, int an, int al, float v) {
+        for (int j = y; j < y + al; j++) for (int i = x; i < x + an; i++) { fija(i, j, 0); pon(i, j, Math.max(0, v)); }
+    }
+
+    /** Una persona de pie en la plaza, con abrigo y, si toca, paraguas. */
+    private void paseante(int x, int y, int alto, int i, int n) {
+        int an = alto > 7 ? 3 : 2, ropa = (int) (azar(i, 431) * 9);
+        int[] telas = {ROJO2, NUBE3, GATO2, PANEL, LLUEVE, MADERA2, NUBE2, ROJO};
+        for (int j = 0; j < alto; j++) for (int q = 0; q < an; q++) {
+            boolean cabeza = j < 2, piernas = j > alto * .62f;
+            if (cabeza && an == 3 && q == 2) continue;
+            if (piernas && an == 3 && q == 1) continue;
+            int xx = x + q, yy = y - alto + 1 + j;
+            fija(xx, yy, 0);
+            de = CASA;
+            pon(xx, yy, cabeza ? (j == 0 ? (ropa % 3 == 0 ? 2.2f : .3f) : noche ? 3 : 4) : piernas ? .2f : .6f);
+            if (!cabeza && !piernas && ropa < 8) fija(xx, yy, telas[ropa]);
+        }
+        if (e.cielo == LLUVIA || e.cielo == TORMENTA || e.cielo == NIEVE) for (int q = -2; q < an + 2; q++) { fija(x + q, y - alto, LUCES[i & 3]); if (q >= 0 && q < an) fija(x + q, y - alto - 1, LUCES[i & 3]); }
+    }
+    private void paseantes(int n) {
+        int cuantos = Math.round((e.navidad || e.reyes ? 165 : cerrado ? 9 : noche ? 10 : 17) * w / 195f);
+        // De atrás adelante, para que se tapen bien
+        for (int fila = 0; fila < 14; fila++) for (int i = 0; i < cuantos; i++) {
+            float f = .06f + .74f * (float) Math.pow(azar(i, 441), 1.25);
+            if ((int) ((f - .06f) / .74f * 14) != fila) continue;
+            float q = azar(i, 442);
+            if (e.reyes && f > .42f && f < .78f) continue;                                  // dejan paso a la cabalgata
+            if (e.navidad && q > .13f && q < .30f && f < .62f) continue;                    // y sitio al árbol
+            if (q > .54f && q < .775f && f < .42f) continue;
+            int anda = azar(i, 443) > .6f ? ((n + i) % 4 < 2 ? 0 : i % 2 == 0 ? 1 : -1) : 0;
+            paseante(Math.round(q * (w - 6)) + 2 + anda, pisa(f), Math.round(5 + 4.5f * f), i, n);
+        }
+    }
+
+    /** Guirnaldas de fachada a fachada. */
+    private void bombillas(int n, float z, boolean on) {
+        for (int t = 0; t < 3; t++) {
+            int a = Math.round(w * (.02f + t * .25f)), b = Math.round(w * (.27f + t * .25f)), y0 = horizonte - Math.round((t == 1 ? 19 : 23) * z);
+            for (int x = a; x <= b; x++) {
+                float q = (x - a) / (float) (b - a) * 2 - 1;
+                int y = y0 + Math.round(6 * z * (1 - q * q));
+                if ((x - a) % 3 == 0) { for (int j = 0; j < 2; j++) fija(x, y + j, on ? ((x / 3 + n) % 4 == 0 ? NUBE : SOL) : NUBE); } else { fija(x, y, 0); de = ROCA; pon(x, y, .5f); }
+            }
+        }
+    }
+    private void feria(int n, float z, boolean on) {
+        // Las paradas de atrás
+        int[] techos = {MADERA, HOJA, NUBE, ROJO};
+        for (int i = 0; i < 6; i++) {
+            int x = Math.round(w * new float[]{.03f, .31f, .395f, .48f, .79f, .895f}[i]);
+            parada(x, pisa(i % 2 == 0 ? .13f : .17f), Math.round(16 * Math.min(1.3f, z)), 10, techos[i % 4], i, on);
+        }
+        // El árbol
+        int ax = Math.round(w * .215f), base = pisa(.5f), alto = Math.round(58 * Math.min(1.1f, z));
+        for (int j = 0; j < alto; j++) {
+            float an = 1 + 12.5f * z * j / alto;
+            for (int q = -(int) an; q <= an; q++) {
+                de = BOSQUE;
+                fija(ax + q, base - alto + j, 0);
+                pon(ax + q, base - alto + j, noche ? 1.3f : 2.1f - (q > an * .4f ? .7f : 0));
+                boolean espiral = Math.floorMod(j * 2 + q, 9) < 2;
+                float a = azar(q + 40, j);
+                if (on) { if (espiral || a > .52f) fija(ax + q, base - alto + j, (int) (a * 40 + n) % 5 == 0 ? NUBE : a > .8f ? GATO : SOL); }
+                else if (a > .9f) fija(ax + q, base - alto + j, LUCES[(q + j) & 3]);
+            }
+        }
+        de = CASA; rect(ax - 1, base, 3, 2, .8f);
+        for (int j = -4; j <= 4; j++) for (int q = -4; q <= 4; q++) if (Math.abs(q) + Math.abs(j) <= 1 || q == 0 && Math.abs(j) <= 4 || j == 0 && Math.abs(q) <= 3 || Math.abs(q) == Math.abs(j) && Math.abs(q) == 2 && n % 2 == 0)
+            fija(ax + q, base - alto - 3 + j, on && Math.abs(q) + Math.abs(j) <= 2 ? NUBE : SOL);
+    }
+    /** Una parada de la feria: techo, mostrador con género y la luz de dentro. */
+    private void parada(int x, int y, int an, int al, int techo, int i, boolean on) {
+        for (int j = 0; j < al; j++) for (int q = 0; q < an; q++) {
+            int f, xx = x + q, yy = y - al + 1 + j;
+            if (j < 3) { if (j == 0 && (q == 0 || q == an - 1)) continue; f = j == 2 && q % 2 == 0 ? NUBE : techo; }
+            else if (q == 0 || q == an - 1) f = MADERA2;
+            else if (j < al - 4) f = on ? (j == 3 && q % 3 == 0 ? NUBE : SOL) : PANEL;
+            else if (j == al - 4) f = new int[]{ROJO, HOJA, GATO, NUBE, ROSA}[(int) (azar(q, i + 451) * 5)];
+            else f = q % 4 == 0 ? MADERA2 : MADERA;
+            fija(xx, yy, f);
+        }
+    }
+
+    /** Al tocar la plaza con feria, pasa el trenecito de los niños. */
+    private void trenecito(int n) {
+        int y = pisa(.62f), x = Math.round(-46 + (e.pez - .5f) / PASOS_PEZ * (w + 62));
+        int[] c = {ROJO, SOL, LLUEVE, HOJA};
+        for (int i = 3; i >= 0; i--) {
+            int xx = x + 34 - i * 12 + (i == 0 ? 1 : 0);
+            for (int j = 0; j < 5; j++) for (int q = 0; q < 10; q++) if (j > 0 || q > 0 && q < 9) fija(xx + q, y - 6 + j, c[i]);
+            if (i == 0) { for (int j = 0; j < 4; j++) for (int q = 0; q < 4; q++) fija(xx + q, y - 10 + j, j == 0 ? ROJO2 : q == 1 || q == 2 ? PANEL : ROJO); fija(xx + 8, y - 7, PANEL); fija(xx + 8, y - 8, PANEL); fija(xx + 10, y - 4, SOL); fija(xx + 11, y - 4, SOL); }
+            else for (int k = 0; k < 2; k++) { de = CASA; fija(xx + 2 + k * 4, y - 8, 0); pon(xx + 2 + k * 4, y - 8, 1); fija(xx + 2 + k * 4, y - 7, 0); pon(xx + 2 + k * 4, y - 7, 4.2f); fija(xx + 3 + k * 4, y - 7, c[(i + k) % 4]); }
+            for (int k = 0; k < 2; k++) for (int q = 0; q < 2; q++) { fija(xx + 1 + k * 6 + q, y - 1, PANEL); fija(xx + 1 + k * 6 + q, y, PANEL); }
+            if (i < 3) fija(xx - 1, y - 2, PANEL);
+        }
+        for (int k = 0; k < 4; k++) if (x - k * 5 + 40 > 0) for (int q = 0; q < 3; q++) { de = CIELO; fija(x + 42 - k * 5 + q, y - 11 - k * 2, 0); pon(x + 42 - k * 5 + q, y - 11 - k * 2, 4.6f - k * .5f); }
+    }
+    /** El resto del año, se echan a volar las palomas. */
+    private void palomas() {
+        for (int i = 0; i < 11; i++) {
+            float f = e.pez / (float) PASOS_PEZ, q = azar(i, 461) - .5f;
+            int x = Math.round(w * (.38f + q * .16f) + (q * 1.6f + .35f) * f * w * .8f), y = Math.round(pisa(.5f + azar(i, 462) * .2f) - f * (float) Math.sqrt(f) * (55 + 55 * azar(i, 463))), a = (e.pez + i) % 2 == 0 ? -1 : 1;
+            for (int k = -2; k <= 2; k++) { int yy = y + (k == 0 ? 0 : a * (Math.abs(k) == 2 ? 1 : 0)); fija(x + k, yy, k == 0 ? NUBE3 : NUBE); }
+        }
+    }
+
+    /** La cabalgata: los tres Reyes a camello, con pajes que llevan faroles. */
+    private void cabalgata(int n) {
+        int y = pisa(.66f);
+        String[] camello = {"DD............", "CCD....CC.....", "..CC..CCCC....", "...CCCCCCCCC..", "....CCCCCCCCD.", "....CCCCCCCC.D", "....C.C..C.C..", "....C.C..C.C..", "...D.D...D.D.."};
+        String[] otro = {"....C.C..C.C..", ".....CC...CC..", "....D.D..D..D."};
+        for (int i = 0; i < 3; i++) {
+            int x = Math.round(w * (.36f + i * .19f)) - 7 + (n % 4 < 2 ? 0 : -1), sube = (n + i) % 2;
+            for (int j = 0; j < 9; j++) {
+                String f = j >= 6 && (n + i) % 2 == 0 ? otro[j - 6] : camello[j];
+                for (int q = 0; q < f.length(); q++) { char c = f.charAt(q); if (c != '.') { int yy = y - 8 + j - (j < 6 ? sube : 0); de = CASA; fija(x + q, yy, 0); pon(x + q, yy, c == 'C' ? 3.7f : 2.6f); } }
+            }
+            for (int q = 5; q < 11; q++) fija(x + q, y - 5 - sube, q % 2 == 0 ? SOL : CAPAS[i]);
+            rey(x + 6, y - 7 - sube, i);
+            int px = x - 9;     // el paje
+            paseante(px, y + 1, 8, 500 + i, n);
+            for (int j = 0; j < 9; j++) fija(px - 1, y - j, MADERA2);
+            for (int j = 0; j < 3; j++) for (int q = 0; q < 3; q++) if ((q + j) % 2 == 0 || q == 1) fija(px - 2 + q, y - 12 + j, q == 1 && j == 1 ? NUBE : SOL);
+        }
     }
 
     void abetos() {

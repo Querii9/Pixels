@@ -87,7 +87,7 @@ sealed class Ventana : Form
     static string Clave(Foto f, Size z)
     {
         var e = f.Estado;
-        return $"{z.Width}x{z.Height}|{f.Lugar}|{f.Texto}|{f.Reloj}|{e.cielo},{e.momento},{(int)(e.recorrido * 60)},{e.grados},{e.hora},{e.ahora},{e.tema},{e.faltan},{e.luces}|{e.cancion?.titulo}|{e.cancion?.artista}|{e.cancion?.suena}|{e.cancion?.portada?.GetHashCode()}";
+        return $"{z.Width}x{z.Height}|{f.Lugar}|{f.Texto}|{f.Reloj}|{e.cielo},{e.momento},{(int)(e.recorrido * 60)},{e.grados},{e.hora},{e.ahora},{e.tema},{e.navidad},{e.reyes},{e.faltan},{e.luces}|{e.cancion?.titulo}|{e.cancion?.artista}|{e.cancion?.suena}|{e.cancion?.portada?.GetHashCode()}";
     }
 
     // ---------- pintado ----------
@@ -140,7 +140,7 @@ sealed class Ventana : Form
             return Zona.Horas;
         }
         int casa = Math.round(esc.w * .655f);
-        bool ciudad = foto?.Estado.tema is Tema.TOKIO or Tema.OSAKA;
+        bool ciudad = foto?.Estado.tema is Tema.TOKIO or Tema.OSAKA or Tema.CALDES;
         if (ciudad ? x > esc.w * .64f && y > esc.margen + 40 && y < esc.horizonte : x > casa - 6 && x < casa + 36 && y > esc.horizonte - 26 && y < esc.horizonte + 6) return Zona.Casa;
         if (y > esc.horizonte && y < esc.suelo) return Zona.Agua;
         if (y < esc.margen + 14 && x < esc.inicioNumeros()) return Zona.Lugar;
